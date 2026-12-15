@@ -451,6 +451,14 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
  #singleForm #startSingle{padding-inline:1em}
 }
 
+/* The audio mixer fits the desktop options spread without covering its footer. */
+@media(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3){
+  #programOptions .settings-slider{height:3.72cqw}
+  #programOptions #motionSetting,#programOptions #textSizeSetting{height:4.55cqw}
+  #programOptions #textSizeSetting legend{line-height:4.55cqw}
+}
+.rp button:enabled:active{filter:brightness(.91)}
+
 body{--paper:#ffe6c5;--red:#b41512;--ink:#201612;--line:#ba6955;background:#18100d}
 #replaceRun{width:min(92vw,510px);border:2px solid var(--ink);padding:0;box-shadow:0 12px 0 #210c0a55}
 dialog::backdrop{background:#1c0c09ac}
@@ -520,6 +528,31 @@ dialog::backdrop{background:#1c0c09ac}
   #radio,#loadout,#cue{top:22%}
 }
 
+/* Presentation-only state; the canvas and overlay never change race inputs. */
+#racePulse{position:absolute;inset:0;pointer-events:none;opacity:0;border:4px solid transparent}
+#racePulse[data-kind]{opacity:.85}
+#racePulse[data-kind=choice]{border-color:#ffe8b95c}
+#racePulse[data-kind=start],#racePulse[data-kind=prompt]{border-color:#ffe8b9b5}
+#racePulse[data-kind=gain]{border-color:#68ddb1b0}
+#racePulse[data-kind=power]{border-color:#febb59bd}
+#racePulse[data-kind=warn]{border-color:#ff504fd2;box-shadow:inset 0 0 1.15rem #c4232366}
+body[data-apex-motion=full] #racePulse[data-kind]{animation:apex-pulse .52s ease-out both}
+@keyframes apex-pulse{to{opacity:0}}
+#panel[data-result=win]{border-top-color:#a66b19}
+#panel[data-result=win] h2{color:#7a471a}
+#panel[data-result=out]{border-top-color:#861711}
+#panel button:enabled:active,#raceHeader button:enabled:active{filter:brightness(.88)}
+
+/* APX-044: place race evidence below the existing results actions. */
+#panel .race-debrief{margin-top:1em;padding-top:.7em;border-top:2px solid var(--red);text-align:left}
+#panel .race-debrief h3{margin:0 0 .45em;color:var(--red);font:1.55em/1.05 Pit;text-transform:uppercase}
+#panel .race-debrief ol{list-style:none;padding:0;margin:0;display:grid;gap:.45em}
+#panel .race-debrief li{padding:.49em .65em;border:1px solid var(--line);border-left:3px solid var(--red);background:#fff1d9;overflow-wrap:anywhere}
+#panel .race-debrief li strong{font-weight:800}
+#panel .race-debrief p{margin:.16em 0;line-height:1.23}
+#panel .race-debrief .debrief-part{color:var(--red);font-weight:700}
+#panel .race-debrief .debrief-alternative{color:var(--ink);font-weight:500}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
@@ -572,6 +605,8 @@ dialog::backdrop{background:#1c0c09ac}
       <h3 id="settingsAudio" tabindex="-1">Audio</h3>
       <label class="settings-slider" for="masterVolume"><span>Master volume</span> <input id="masterVolume" type="range" min="0" max="100" step="1"><output id="masterValue" for="masterVolume">80%</output></label>
       <label class="settings-slider" for="engineVolume"><span>Engine volume</span> <input id="engineVolume" type="range" min="0" max="100" step="1"><output id="engineValue" for="engineVolume">100%</output></label>
+      <label class="settings-slider" for="effectsVolume"><span>Effects volume</span> <input id="effectsVolume" type="range" min="0" max="100" step="1"><output id="effectsValue" for="effectsVolume">82%</output></label>
+      <label class="settings-slider" for="musicVolume"><span>Music volume</span> <input id="musicVolume" type="range" min="0" max="100" step="1"><output id="musicValue" for="musicVolume">28%</output></label>
       <div class="settings-choice" id="soundSetting"><label><input id="soundEnabled" type="checkbox"> Sound enabled</label></div>
     </section>
     <section class="settings-block" aria-labelledby="settingsDisplay">
@@ -602,7 +637,7 @@ dialog::backdrop{background:#1c0c09ac}
 </div>
 <div class="settings-actions"><form method="dialog"><button type="submit"><kbd>Esc</kbd> Back</button></form><p id="optionsStatus" role="status"></p><div class="reference-desktop" id="optionsTools"><button type="button" id="optionsLogs">Race logs</button> <button type="button" id="optionsGuide">Grip guide</button></div><button id="resetOptions" type="button">Reset defaults</button></div>
 </dialog>
-<div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div>
+<div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div><div id="racePulse" aria-hidden="true"></div>
 <button id="grip" aria-haspopup="dialog" title="Open tire grip guide">Grip guide ?</button>
 <dialog id="guide" aria-labelledby="guideTitle">
 <h2 id="guideTitle">Tire grip</h2>
@@ -1522,6 +1557,7 @@ function finishOrder(s       ){
 
 
 
+
 function newLog(s     ){
   const circuit=tracks[s.track]
   return {
@@ -1567,6 +1603,7 @@ function recordTick(log                          ,before     ,after     ){
         risk:pick.risk,context,gapFields:gap,
         outcome:straight?(d.message==="Lost traction"?"lost traction":"applied"):"pending"
       }
+      if(!straight)item.roadGrip=track.turns[idx] .road
       if(prev.charge!==d.charge){item.chargeBefore=prev.charge;item.chargeAfter=d.charge}
       if(!i){
         item.place=rank(before)
@@ -1574,7 +1611,8 @@ function recordTick(log                          ,before     ,after     ){
       }
       if(manual){
         item.key=d.lastChoice+1
-        item.menu=menu.map(({name,detail,grip,risk})=>({name,detail,grip,risk}))
+        item.menu=menu.map(t=>({name:t.name,detail:t.detail,grip:t.grip,risk:t.risk,
+          ...("speed" in t?{speedKmh:t.speed}:{})}))
       }
       stats.decisions.push(item)
       changed=true
@@ -1610,12 +1648,109 @@ function finishLog(log                          ,s     ){
 
 
 
+
+
+
+
+
+
+function debriefRisk(label       ){
+  const level=["Safe","Low risk","Medium risk","High risk"].indexOf(label)
+  return level>=0?level:label.startsWith("Extreme")?4:5
+}
+
+function debriefAlternative(d         ){
+  if(!d.menu?.length)return
+  const chosen=d.menu[(d.key??0)-1]??d.menu.find(card=>card.name===d.tactic)
+  if(!chosen)return
+  const adverse=["retired","spin","lost traction"].includes(d.outcome)
+  const recovery=d.gripAfter<=1
+  const pace=d.outcome==="clean"&&d.gripAfter>=3&&chosen.speedKmh!==undefined
+  if(!adverse&&!recovery&&!pace)return
+  const relevant=d.menu.filter(card=>card.name!==chosen.name && (
+    adverse?debriefRisk(card.risk)<debriefRisk(chosen.risk)
+      :recovery?card.grip>chosen.grip&&debriefRisk(card.risk)<=debriefRisk(chosen.risk)
+      :card.grip>=1&&debriefRisk(card.risk)<=2&&card.speedKmh!==undefined&&card.speedKmh>chosen.speedKmh ))
+  const compare=(a            ,b            )=>
+    (adverse||pace?debriefRisk(a.risk)-debriefRisk(b.risk):b.grip-a.grip)
+    ||(pace?(b.speedKmh??0)-(a.speedKmh??0):0)
+    ||b.grip-a.grip||debriefRisk(a.risk)-debriefRisk(b.risk)
+  const alt=relevant.sort(compare)[0]
+  if(!alt)return
+  const speed=alt.speedKmh===undefined?"":" · "+alt.speedKmh+" km/h target"
+  return "Also offered: "+alt.name+" · "+alt.risk.toLowerCase()+speed+" · "+alt.grip+"/4 grip after choosing"
+}
+
+function debriefPart(log        ,d         ){
+  const build=log.careerBuild
+  if(!build)return
+  if(build.engine.id==="hybrid"&&d.chargeBefore!==undefined&&d.chargeAfter!==undefined){
+    if(d.tactic==="Hold line"&&d.chargeAfter>d.chargeBefore)
+      return "Hybrid engine stored "+(d.chargeAfter-d.chargeBefore)+" charge."
+    if(d.tactic==="Overdrive"&&d.chargeBefore>d.chargeAfter){
+      const spent=d.chargeBefore-d.chargeAfter
+      return "Hybrid engine spent "+spent+" charge"+(d.outcome==="applied"?" for extra pull.":", but the move lost traction.")
+    }
+  }
+  if(build.engine.id==="short-ratio-engine"&&d.tactic==="Torque Burst"&&d.outcome==="applied")
+    return "Short-Ratio Engine delivered its chase burst."
+  if(build.suspension.id==="compliance-suspension"&&d.tactic==="Settle chassis"&&d.outcome==="clean")
+    return "Compliance Suspension opened this grip-recovery line."
+  if(build.suspension.id==="rival-suspension"&&d.tactic==="Cover inside"&&d.outcome==="clean")
+    return "Rival Suspension added pull on the clean exit."
+  if(build.chassis.id==="draft-chassis"&&d.tactic==="Slipstream"&&d.outcome==="applied")
+    return "Draft Chassis lengthened the successful tow."
+  if(build.wheels.id==="rain"&&(d.roadGrip??0)<0&&d.outcome==="clean")
+    return "Rain wheels cancelled the damp grip penalty on entry."
+}
+
+const debriefOutcomes                      ={
+  retired:"Retired on entry",spin:"Spun on entry","lost traction":"Lost traction",
+  clean:"Clean corner",applied:"Straight tactic applied"
+}
+
+// Report observed outcomes and previewed card trade-offs, never a hypothetical finish.
+function raceDebrief(log             )                {
+  if(!log||!["finished","retired"].includes(log.status))return []
+  const candidates=(log.drivers[0]?.decisions??[]).flatMap(d=>{
+    const outcome=Object.hasOwn(debriefOutcomes,d.outcome)?debriefOutcomes[d.outcome]:undefined
+    if(d.source!=="player"||!outcome)return []
+    const part=debriefPart(log,d),delta=d.gripAfter-d.gripBefore
+    const impact=d.outcome==="retired"?100:d.outcome==="spin"?80:d.outcome==="lost traction"?65:0
+    const alternative=debriefAlternative(d)
+    const score=impact+(part?25:0)+(delta>0?delta*8:delta<0?8:0)+(d.entryKmh!==undefined?2:0)+(alternative?4:0)
+    const evidence=[
+      d.entryKmh===undefined?"":"Entered at "+d.entryKmh+" km/h",
+      d.roadGrip!==undefined&&d.roadGrip<0?"damp surface":"",
+      "grip "+d.gripBefore+" → "+d.gripAfter+" / 4"
+    ].filter(Boolean).join(" · ")
+    return [{d,score,outcome,part,evidence,alternative}]
+  }).sort((a,b)=>b.score-a.score||a.d.tick-b.d.tick)
+  // Prefer one mistake, one observed part effect, and one other trade-off if available.
+  const key=(a                          )=>a.d.tactic+":"+a.d.section+":"+a.d.outcome
+  const selected                  =[]
+  const add=(a                                    )=>{
+    if(a&&selected.length<3&&!selected.some(b=>key(a)===key(b)))selected.push(a)
+  }
+  add(candidates[0])
+  if(!selected.some(a=>a.part))add(candidates.find(a=>a.part))
+  for(const a of candidates)add(a)
+  return selected.map(({d,outcome,part,evidence,alternative})=>({
+    title:"Lap "+d.lap+" · "+d.section+" · "+d.tactic,outcome,evidence,part,alternative
+  }))
+}
+
+
+
+
+
 function normalizePreferences(value         , systemReduce=false)                  {
   const raw=value && typeof value==="object"?value                            :{}
   const volume=(v        ,fallback       )=>typeof v==="number"&&Number.isFinite(v)
     ? Math.max(0,Math.min(100,Math.round(v))) : fallback
   return {
     master:volume(raw.master,80), engine:volume(raw.engine,100),
+    effects:volume(raw.effects,82), music:volume(raw.music,28),
     text:raw.text==="small"||raw.text==="large"?raw.text:"medium",
     reduce:typeof raw.reduce==="boolean"?raw.reduce:systemReduce,
     sound:raw.sound!==false
@@ -2028,9 +2163,70 @@ function draw(s,pos,time,preview,spin,fx,reduced=false){
 }
 
 // All sounds route through the same mute control, including effect tails.
+// Each card selects a specific cue; sound never participates in simulation.
+const cardCues={
+  "Hold line":"hold","Late apex":"apex","Cover inside":"cover","Late brake":"brake",
+  "Wet line":"wet","Carry speed":"carry","Last gamble":"gamble","Dive inside":"dive",
+  "Push exit":"push","Attack apex":"attack","Full send":"send",
+  "Keep pace":"pace","Cool tires":"cool","Slipstream":"draft","Break tow":"break",
+  "Build speed":"build","Overdrive":"overdrive","Cool Entry":"coolEntry","Wet Exit":"wetExit",
+  "Short Burst":"burst","Torque Burst":"torque","Settle chassis":"settle",
+  "Electric boost":"electric","Grip injector":"inject","Aero flap":"aero",
+  "Torque vector":"vector","Sprint cell":"cell"
+}
+// Voice, start/end Hz, level, seconds, delay. Filtered noise adds mechanical texture.
+const cuePatterns={
+  ui:[["triangle",720,510,.09,.045]],
+  back:[["triangle",490,330,.08,.065]],
+  change:[["sine",530,780,.09,.065]],
+  install:[["noise",2200,640,.14,.08],["triangle",340,660,.11,.11,.055]],
+  invalid:[["triangle",190,165,.095,.12],["sine",160,137,.09,.11,.075]],
+  grid:[["triangle",330,440,.12,.12],["triangle",495,660,.12,.15,.13]],
+  prompt:[["sine",540,540,.11,.068],["sine",785,785,.085,.12,.09]],
+  hold:[["sine",440,620,.13,.14]],
+  apex:[["triangle",630,390,.105,.09],["sine",550,730,.075,.09,.075]],
+  cover:[["triangle",230,370,.12,.12],["noise",920,420,.15,.18]],
+  brake:[["noise",1600,720,.16,.13],["triangle",430,170,.1,.14]],
+  wet:[["noise",1850,640,.19,.28],["sine",530,350,.1,.12]],
+  carry:[["triangle",310,520,.12,.18]],
+  gamble:[["sawtooth",155,100,.10,.27],["noise",560,1510,.19,.23]],
+  dive:[["noise",470,2040,.21,.23],["triangle",185,575,.15,.27]],
+  push:[["triangle",240,760,.17,.22],["noise",960,1650,.16,.16,.05]],
+  attack:[["triangle",275,575,.14,.16],["triangle",360,720,.12,.20,.08]],
+  send:[["sawtooth",110,340,.12,.28],["noise",640,2700,.19,.19,.04]],
+  pace:[["sine",300,400,.095,.13]],
+  cool:[["noise",1150,480,.14,.2],["sine",550,390,.11,.19]],
+  draft:[["noise",1650,670,.18,.27],["sine",235,480,.1,.28]],
+  break:[["triangle",380,590,.15,.1],["noise",1300,360,.16,.13,.08]],
+  build:[["triangle",270,610,.14,.21],["sine",410,690,.095,.16,.04]],
+  overdrive:[["sawtooth",123,470,.13,.34],["noise",690,2000,.21,.32]],
+  coolEntry:[["sine",670,455,.14,.15],["sine",355,530,.11,.16,.12]],
+  wetExit:[["noise",1350,2110,.18,.21],["triangle",280,580,.13,.21,.04]],
+  burst:[["square",180,380,.095,.085],["noise",700,2300,.17,.16]],
+  torque:[["triangle",97,295,.19,.2],["noise",610,1560,.19,.25]],
+  settle:[["noise",880,430,.11,.12],["sine",380,630,.13,.15,.07],["sine",700,860,.095,.15,.16]],
+  electric:[["sine",210,960,.16,.28],["triangle",350,1050,.085,.3,.04]],
+  inject:[["sine",440,600,.14,.10],["sine",620,790,.13,.12,.09],["sine",820,960,.10,.15,.17]],
+  aero:[["noise",380,810,.15,.17],["triangle",220,150,.13,.12,.08]],
+  vector:[["triangle",320,610,.13,.16],["triangle",415,790,.1,.2,.08]],
+  cell:[["square",175,630,.08,.34],["noise",790,2750,.19,.29]],
+  slip:[["noise",2270,650,.25,.23],["triangle",285,160,.12,.17]],
+  spin:[["noise",3100,1030,.25,.29],["triangle",440,135,.13,.24]],
+  pass:[["triangle",420,550,.14,.13],["sine",655,780,.1,.15,.11]],
+  behind:[["triangle",345,237,.11,.17]],
+  lap:[["triangle",510,570,.14,.12],["sine",680,810,.13,.16,.12]],
+  finish:[["triangle",392,392,.16,.16],["triangle",523,523,.135,.17,.13],["sine",659,659,.13,.28,.25]],
+  win:[["triangle",392,392,.17,.14],["triangle",523,523,.17,.17,.12],["triangle",659,659,.16,.18,.24],["sine",784,784,.15,.39,.39]],
+  out:[["triangle",340,250,.15,.19],["triangle",235,165,.12,.28,.15]],
+  award:[["sine",659,659,.15,.13],["sine",784,784,.15,.14,.12],["triangle",1047,1047,.13,.25,.24]]
+}
 function racingAudio(ac) {
   const master=ac.createGain()
   const limiter=ac.createDynamicsCompressor()
+  const effects=ac.createGain(), music=ac.createGain()
+  master.gain.value=0
+  effects.connect(master)
+  music.connect(master)
   master.connect(limiter).connect(ac.destination)
   const noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)
   const data=noise.getChannelData(0)
@@ -2039,10 +2235,10 @@ function racingAudio(ac) {
     bits=(Math.imul(bits,1664525)+1013904223)>>>0
     data[i]=bits/2147483648-1
   }
-  function voice(kind,hz,q=1){
+  function voice(kind,hz,q=1,bus=master,when=ac.currentTime){
     const volume=ac.createGain()
     volume.gain.value=0
-    volume.connect(master)
+    volume.connect(bus)
     let src,freq
     if(kind==="noise"){
       src=ac.createBufferSource()
@@ -2064,14 +2260,14 @@ function racingAudio(ac) {
       src.connect(volume)
     }
     freq.value=hz
-    src.start()
-    return {src,freq,level:volume.gain}
+    src.start(when)
+    return {src,freq,level:volume.gain,volume}
   }
   const engine=voice("engine",70), exhaust=voice("engine",70)
   const air=voice("noise",480,.7), tires=voice("noise",1300,5)
   const slide=voice("sine",850), whine=voice("triangle",400)
   const turbine=voice("sine",440),rush=voice("noise",1100,1.3)
-  let gear=0,shift=-1,overall=.8,motor=1,enabled=false
+  let gear=0,shift=-1,overall=.8,motor=1,fxLevel=.82,musicLevel=.28,enabled=false
   function update(speed,active,skid,corner,delta,fx){
     const t=ac.currentTime
     const next=[5,9,13,16,19].filter(v=>speed>=v).length
@@ -2092,31 +2288,87 @@ function racingAudio(ac) {
     set(turbine,360+power*620+speed*9,.048*power,.07)
     set(rush,720+power*1100,.23*power,.06)
     set(air,240+speed*27,.12*(speed/20)**2*(1-.65*draft))
-    const squeal=skid?Math.sin(Math.PI*skid)**.5:0
+    const squeal=skid?Math.sqrt(Math.max(0,Math.sin(Math.PI*skid))):0
     set(tires,1350+330*Math.sin(t*32),squeal*.6+(brake?.17:corner?.075:0)+slip*.36+Math.abs(fx.steering)*.23)
     set(slide,760+165*Math.sin(t*14)+50*Math.sin(t*63),squeal*.072,.012)
   }
+  function soundNote(bus,pattern,time){
+    const [kind,hz,end,level,duration,delay=0,attack=.012]=pattern
+    const t=time+delay
+    const v=voice(kind,hz,kind==="noise"?1.25:1,bus,t)
+    v.level.setValueAtTime(.0001,t)
+    v.level.exponentialRampToValueAtTime(level,t+Math.min(attack,duration*.3))
+    v.level.exponentialRampToValueAtTime(.0001,t+duration)
+    v.freq.setValueAtTime(hz,t)
+    if(end!==hz)v.freq.exponentialRampToValueAtTime(end,t+duration)
+    v.src.stop(t+duration+.012)
+    v.src.onended=()=>{v.src.disconnect();v.volume.disconnect()}
+  }
+  function feedback(cue,delay=0){
+    if(!enabled||!overall||!fxLevel)return
+    const patterns=cuePatterns[cue]??cuePatterns.ui
+    for(const pattern of patterns)soundNote(effects,pattern,ac.currentTime+.006+delay)
+  }
   function hit(){
-    const t=ac.currentTime
-    for(const [kind,hz,end,level,duration] of [
-      ["sine",145,32,.65,.48],["noise",520,90,.95,.63],
-      ["noise",4400,850,.55,.25],["triangle",290,55,.15,.18]
-    ]){
-      const v=voice(kind,hz)
-      v.level.setValueAtTime(level,t)
-      v.freq.exponentialRampToValueAtTime(end,t+duration)
-      v.level.exponentialRampToValueAtTime(.0001,t+duration)
-      v.src.stop(t+duration)
+    if(!enabled||!overall||!fxLevel)return
+    for(const pattern of [
+      ["sine",145,32,.48,.48],["noise",520,90,.63,.63],
+      ["noise",4400,850,.38,.25],["triangle",290,55,.15,.18]
+    ])soundNote(effects,pattern,ac.currentTime+.006)
+  }
+
+  // Original 16-step minor-key loop. The garage uses a slower, sparse mix;
+  // racing adds downbeats and offbeats and decisions duck the mix.
+  const pitches=[45,45,48,45,43,43,47,43,41,41,45,41,40,40,47,43]
+  const lead=[69,0,72,76,0,74,71,0,69,0,72,77,0,76,74,67]
+  const hz=n=>440*2**((n-69)/12)
+  let phase="menu",timer=null,beat=0,nextNote=0
+  function schedule(){
+    if(!enabled||!overall||!musicLevel||ac.state!=="running")return
+    const period=phase==="menu"?.31:.205
+    const now=ac.currentTime
+    if(nextNote<now)nextNote=now+.018
+    while(nextNote<now+.17){
+      const step=beat++%16,bass=hz(pitches[step])
+      soundNote(music,["triangle",bass,bass,.083,period*.77],nextNote)
+      if(lead[step]&&(phase!=="menu"||step%2===0)){
+        const high=hz(lead[step])
+        soundNote(music,["sine",high,high,.06,period*.92,.012,.026],nextNote)
+      }
+      if(phase!=="menu"){
+        if(step%4===0)soundNote(music,["sine",112,46,.115,.118],nextNote)
+        soundNote(music,["noise",step%4===2?1800:4700,2100,step%4===2?.055:.023,.055],nextNote+.036)
+      }
+      nextNote+=period
     }
   }
-  function gain(){master.gain.setTargetAtTime(enabled?overall:0,ac.currentTime,.008)}
-  return {update,hit,levels(masterPercent,enginePercent){
+  function gain(){
+    const t=ac.currentTime
+    master.gain.setTargetAtTime(enabled?overall:0,t,.008)
+    effects.gain.setTargetAtTime(fxLevel,t,.012)
+    music.gain.setTargetAtTime(enabled?musicLevel*(phase==="decision"?.34:phase==="race"?.65:.82):0,t,.07)
+    if(enabled&&overall&&musicLevel&&!timer){
+      schedule()
+      timer=setInterval(schedule,64)
+    }else if((!enabled||!overall||!musicLevel)&&timer){
+      clearInterval(timer)
+      timer=null
+    }
+  }
+  return {update,hit,feedback,card(name){feedback(cardCues[name]??"ui")},phase(value){
+    if(phase===value)return
+    phase=value
+    gain()
+  },levels(masterPercent,enginePercent,effectsPercent=82,musicPercent=28){
     overall=masterPercent/100
     motor=enginePercent/100
+    fxLevel=effectsPercent/100
+    musicLevel=musicPercent/100
     gain()
   },enable(on){
+    if(enabled===on)return
     enabled=on
-    if(on)ac.resume().catch(()=>{})
+    if(on)ac.resume().then(schedule,()=>{})
     gain()
   }}
 }
@@ -2227,6 +2479,34 @@ $("syncLog").onclick=async()=>{
   }catch(e){if(e.name!=="AbortError")folderError()}
 }
 
+function renderRaceDebrief(panel,log){
+  const moments=raceDebrief(log)
+  if(!moments.length)return
+  const section=document.createElement("section")
+  section.className="race-debrief"
+  section.setAttribute("aria-labelledby","debriefTitle")
+  const heading=document.createElement("h3")
+  heading.id="debriefTitle"
+  heading.textContent="Post-race debrief"
+  section.append(heading)
+  const list=document.createElement("ol")
+  for(const {title,outcome,evidence,part,alternative} of moments){
+    const row=document.createElement("li"),event=document.createElement("strong")
+    event.textContent=title
+    row.append(event)
+    for(const [text,css] of [[outcome+" · "+evidence,"debrief-evidence"],[part,"debrief-part"],[alternative,"debrief-alternative"]]){
+      if(!text)continue
+      const note=document.createElement("p")
+      note.className=css
+      note.textContent=text
+      row.append(note)
+    }
+    list.append(row)
+  }
+  section.append(list)
+  panel.append(section)
+}
+
 const preferencesKey="apex.preferences.v1"
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)")
 let preferences=normalizePreferences(null,motionQuery.matches)
@@ -2237,12 +2517,12 @@ catch{preferencesPersisted=false}
 function applyPreferences(){
   document.body.dataset.apexText=preferences.text
   document.body.dataset.apexMotion=preferences.reduce?"reduced":"full"
-  $("masterVolume").value=preferences.master
-  $("engineVolume").value=preferences.engine
-  $("masterValue").value=preferences.master+"%"
-  $("masterVolume").style.setProperty("--volume-fill",preferences.master+"%")
-  $("engineVolume").style.setProperty("--volume-fill",preferences.engine+"%")
-  $("engineValue").value=preferences.engine+"%"
+  for(const key of ["master","engine","effects","music"]){
+    $(key+"Volume").value=preferences[key]
+    $(key+"Volume").style.setProperty("--volume-fill",preferences[key]+"%")
+    $(key+"Value").value=preferences[key]+"%"
+  }
+  $("soundEnabled").checked=preferences.sound
   $("reducedMotion").checked=preferences.reduce
   document.querySelectorAll("[data-motion-value]").forEach(button=>button.setAttribute("aria-pressed",String((button.dataset.motionValue==="on")===preferences.reduce)))
   document.querySelectorAll("[name=apexText]").forEach(b=>b.checked=b.value===preferences.text)
@@ -2403,14 +2683,18 @@ let state=start(), mode="intro", last=0, elapsed=0, visual=0, from=0
 let previousCars=state.cars
 let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
+let cameraKick, feedbackUntil=0, feedbackText="", pulseTimer, rankEventTick=-50
+let confirmedPlace=0, observedPlace=0, placeSince=0
+const stillFx={power:0,lift:0,draft:0,slip:0,steering:0}
+const $pulse=$("racePulse")
 const guide=$("guide")
 $("grip").onclick=()=>{
   guide.showModal()
-  audio?.enable(false)
+  syncAudio()
 }
 guide.onclose=()=>{
-  audio?.enable(sound)
   last=performance.now()
+  syncAudio()
 }
 function showGrip(){
   const button=$("grip")
@@ -2458,21 +2742,35 @@ function explainGrip(straight,turn){
   return road+" · Safe up to "+venue().limit(state.next)+" km/h. Above that, more grip lowers spin risk."
 }
 showGrip()
+function syncAudio(){
+  if(!audio)return
+  const overlay=document.querySelector("dialog[open]")
+  audio.phase(overlay||mode==="decision"?"decision":mode==="race"?"race":"menu")
+  audio.enable(sound&&!document.hidden)
+  if(overlay||mode!=="race"||document.hidden)audio.update(0,false,0,false,0,stillFx)
+}
+function setAudioLevels(){
+  audio?.levels(preferences.master,preferences.engine,preferences.effects,preferences.music)
+}
 function initAudio(){
-  if(!audio&&sound&&window.AudioContext)audio=racingAudio(new AudioContext())
-  audio?.levels(preferences.master,preferences.engine)
-  audio?.enable(sound)
+  const Context=window.AudioContext||window.webkitAudioContext
+  if(!audio && sound && Context){
+    try{audio=racingAudio(new Context())}catch{}
+    setAudioLevels()
+  }
+  syncAudio()
 }
 function updateOptionState(patch){
   setPreferences(patch)
   sound=preferences.sound
-  $("soundEnabled").checked=sound
   $("sound").textContent=sound?"Sound on":"Sound off"
-  audio?.levels(preferences.master,preferences.engine)
+  if(preferences.reduce)cameraKick?.cancel()
+  setAudioLevels()
+  syncAudio()
 }
 $("sound").onclick=()=>{
   updateOptionState({sound:!sound})
-  initAudio()
+  if(sound){initAudio();audio?.feedback("change")}
 }
 const referenceDesktop=matchMedia("(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3)")
 const optionsDialog=$("programOptions")
@@ -2481,19 +2779,30 @@ $("optionsButton").onclick=()=>{
   applyPreferences()
   $("soundEnabled").checked=preferences.sound
   optionsDialog.showModal()
-  audio?.enable(false)
+  syncAudio()
 }
-optionsDialog.onclose=()=>{last=performance.now();audio?.enable(sound)}
-for(const [id,key] of [["masterVolume","master"],["engineVolume","engine"]]){
-  $(id).oninput=e=>updateOptionState({[key]:Number(e.target.value)})
+optionsDialog.onclose=()=>{last=performance.now();syncAudio()}
+for(const key of ["master","engine","effects","music"]){
+  $(key+"Volume").oninput=e=>updateOptionState({[key]:Number(e.target.value)})
+  $(key+"Volume").onchange=()=>{
+    initAudio()
+    if(key!=="music")audio?.feedback("change")
+  }
 }
-$("soundEnabled").onchange=e=>updateOptionState({sound:e.target.checked})
+$("soundEnabled").onchange=e=>{
+  updateOptionState({sound:e.target.checked})
+  if(sound){initAudio();audio?.feedback("change")}
+}
 $("reducedMotion").onchange=e=>updateOptionState({reduce:e.target.checked})
 optionsDialog.querySelectorAll("[data-motion-value]").forEach(button=>button.onclick=()=>{
   updateOptionState({reduce:button.dataset.motionValue==="on"})
 })
 document.querySelectorAll("[name=apexText]").forEach(input=>input.onchange=()=>updateOptionState({text:input.value}))
-$("resetOptions").onclick=()=>updateOptionState(normalizePreferences(null,motionQuery.matches))
+$("resetOptions").onclick=()=>{
+  const shouldStart=!sound
+  updateOptionState(normalizePreferences(null,motionQuery.matches))
+  if(shouldStart){initAudio();audio?.feedback("change")}
+}
 optionsDialog.querySelectorAll("[data-settings-target]").forEach(button=>button.onclick=()=>{
   optionsDialog.dataset.selected=button.dataset.settingsTarget
   optionsDialog.querySelectorAll("[data-settings-target]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)))
@@ -2505,7 +2814,6 @@ $("programLogs").onclick=()=>$("logs").click()
 $("programGuide").onclick=()=>$("grip").click()
 $("optionsLogs").onclick=()=>{optionsDialog.close();$("logs").click()}
 $("optionsGuide").onclick=()=>{optionsDialog.close();$("grip").click()}
-optionsDialog.addEventListener("close",()=>{if(guide.open||$("journal").open)audio?.enable(false)})
 function desktopQuit(){
   $("programNotice").textContent="Close this browser tab to quit."
   $("programNotice").hidden=false
@@ -2518,6 +2826,59 @@ function shuffle(){
   $("seed").value=String(value===Number($("seed").value)?(value+1)%1000000:value)
 }
 $("shuffle").onclick=shuffle
+// One delegated UI click path also covers new dialogs, Collection and log
+// buttons. Card clicks use select(), so pointer and keyboard share a cue.
+document.addEventListener("click",event=>{
+  if(!event.isTrusted)return
+  const button=event.target.closest?.("button")
+  if(!button||button.disabled||button.classList.contains("pick")||button.id==="sound")return
+  initAudio()
+  const back=button.matches("#singleBack,#leave,#closeLog,form[method=dialog] button:not([value=replace])")
+  const install=button.matches("[data-equip],#panel .parts button")
+  const change=button.matches("[data-slot],[data-part-preview],[data-tactic],[data-settings-target],[data-motion-value],#collection nav button,#shuffle")
+  audio?.feedback(back?"back":install?"install":change?"change":"ui")
+  queueMicrotask(syncAudio)
+},true)
+for(const dialog of document.querySelectorAll("dialog")){
+  dialog.addEventListener("cancel",()=>audio?.feedback("back"))
+  dialog.addEventListener("close",syncAudio)
+}
+document.addEventListener("visibilitychange",()=>{
+  last=performance.now()
+  syncAudio()
+})
+document.addEventListener("invalid",event=>{
+  if(event.isTrusted){initAudio();audio?.feedback("invalid")}
+},true)
+$("track").addEventListener("change",event=>{
+  if(event.isTrusted){initAudio();audio?.feedback("change")}
+})
+function pulseRace(kind,message="",shake=0){
+  if(message){
+    feedbackText=message
+    feedbackUntil=performance.now()+1450
+    $("toast").textContent=message
+  }
+  if($pulse){
+    clearTimeout(pulseTimer)
+    $pulse.dataset.kind=kind
+    pulseTimer=setTimeout(()=>{delete $pulse.dataset.kind},520)
+  }
+  cameraKick?.cancel()
+  if(!shake||preferences.reduce)return
+  cameraKick=$("scene").animate?.([
+    {transform:"translate(0,0)"},{transform:"translate("+shake+"px,1px) scale(1.015)"},
+    {transform:"translate("+(-shake*.66)+"px,-1px) scale(1.012)"},{transform:"translate(0,0)"}
+  ],{duration:225,easing:"ease-out"})
+}
+function resetRaceFeedback(){
+  clearTimeout(pulseTimer)
+  delete $pulse.dataset.kind
+  cameraKick?.cancel()
+  feedbackUntil=0
+  $("toast").textContent=""
+  delete $("panel").dataset.result
+}
 shuffle()
 let season=null
 let checkpoint=null
@@ -2678,6 +3039,8 @@ function home(){
   resumeLabel()
   refreshGarage()
   mode="intro"
+  resetRaceFeedback()
+  syncAudio()
   previewTrack()
   showGrip()
   $("panel").classList.remove("shop")
@@ -2688,6 +3051,8 @@ function home(){
 }
 function garage(){
   mode="garage"
+  resetRaceFeedback()
+  syncAudio()
   state=start(season.seed,[],calendar[season.round])
   previousCars=state.cars
   for(const id of ["intro","restart","hud","radio","cue","loadout","grip"])$(id).hidden=true
@@ -2780,12 +3145,20 @@ function begin(){
   previousCars=state.cars
   crashMs=from=elapsed=0
   mode="race"
+  confirmedPlace=observedPlace=rank(state)
+  placeSince=0
+  rankEventTick=-50
+  resetRaceFeedback()
+  syncAudio()
+  audio?.feedback("grid",.075)
+  pulseRace("start","Race start")
   showGrip()
   $("intro").hidden=$("panel").hidden=true
   $("restart").hidden=$("hud").hidden=false
 }
 function setupSingle(){
   raceSetup.showModal()
+  syncAudio()
   previewTrack()
 }
 $("go").onclick=setupSingle
@@ -2797,15 +3170,28 @@ $("singleForm").onsubmit=event=>{
 }
 $("restart").onclick=begin
 function select(i){
-  if(mode!=="decision"||!options(state)[i])return
+  if(mode!=="decision")return
+  const tactic=options(state)[i]
+  if(!tactic)return
+  const grip=state.grip,charge=state.charge
   previousCars=state.cars
   const distance=c=>Math.abs(c.position-previousCars[0].position)
   const nearest=previousCars.slice(1).sort((a,b)=>distance(a)-distance(b))[0]
   rivalSide=laneSide(previousCars.indexOf(nearest))
-  countChoice(options(state)[i].name)
+  countChoice(tactic.name)
   advanceLogged(i)
   showGrip()
   mode="race"
+  syncAudio()
+  audio?.card(tactic.name)
+  const change=state.grip-grip
+  const chargeChange=state.charge-charge
+  const gripNote=change?" · "+(change>0?"+":"")+change+" grip":""
+  const chargeNote=chargeChange?" · "+(chargeChange>0?"+":"")+chargeChange+" charge":""
+  const slip=state.message==="Lost traction", boost=("boost" in tactic&&tactic.boost>=3)||tactic.system!==undefined
+  if(slip)audio?.feedback("slip",.095)
+  pulseRace(slip?"warn":change>0?"gain":boost?"power":"choice",
+    (slip?"Lost traction":tactic.name)+gripNote+chargeNote,slip?3:boost?1.7:0)
   elapsed=0
   $("panel").hidden=true
 }
@@ -2816,15 +3202,26 @@ function currentLap(position){
   return Math.min(laps,1+Math.floor(position/(scale*venue().lapLength)))
 }
 function tick(){
-  const lastGrip=state.grip
+  const lastGrip=state.grip, recovering=state.recovery
   previousCars=state.cars
   from=state.cars[0].position
   advanceLogged()
   if(state.grip!==lastGrip)showGrip()
   const p=state.cars[0], panel=$("panel")
-  if(state.out&&mode==="race"){mode="crash";return}
+  if(state.out&&mode==="race"){
+    mode="crash"
+    audio?.feedback("spin")
+    pulseRace("warn","Lost control",4)
+    return
+  }
   if(state.out||p.phase==="finished"){
     mode="end"
+    const place=rank(state), cut=!!season&&place===state.cars.length
+    const cue=state.out||cut?"out":place===1&&(!season||season.round===calendar.length-1)?"win":"finish"
+    panel.dataset.result=cue
+    syncAudio()
+    audio?.feedback(cue)
+    resetRacePulseOnFinish()
     const awards=state.out?[]:awardParts()
     if(season)eliminationResult(panel)
     else {
@@ -2835,9 +3232,16 @@ function tick(){
       $("change").onclick=()=>{home();shuffle();setupSingle()}
       panel.hidden=false
     }
-    if(awards.length)panel.querySelector("h2").insertAdjacentHTML("afterend",`<p class="earned">Unlocked · ${awards.join(" / ")}</p>`)
+    if(awards.length){
+      panel.querySelector("h2").insertAdjacentHTML("afterend",`<p class="earned">Unlocked · ${awards.join(" / ")}</p>`)
+      audio?.feedback("award",cue==="win"?.70:.47)
+    }
+    renderRaceDebrief(panel,currentLog)
   }else if(p.phase==="decision"){
     mode="decision"
+    syncAudio()
+    audio?.feedback("prompt")
+    pulseRace("prompt")
     const {straight,context,gap}=situation(state)
     const t=venue().turns[state.next]
     discover(straight,context,gap,options(state))
@@ -2853,7 +3257,33 @@ function tick(){
       <small class="${o.risk==="Medium risk"?"medium":/^(High|Extreme)/.test(o.risk)?"warn":""}">${riskText(o)}</small></button>`).join("")}</div>`
     panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
     panel.hidden=false
+  }else if(mode==="race"){
+    const lap=currentLap(p.position), oldLap=currentLap(previousCars[0].position)
+    if(!recovering&&state.recovery){
+      audio?.feedback("spin")
+      pulseRace("warn","Spin · recovering",3.4)
+    }else if(lap>oldLap){
+      audio?.feedback("lap")
+      pulseRace("start",lap===laps?"Final lap":"Lap "+lap+" of "+laps)
+    }
+    const position=rank(state)
+    if(position!==observedPlace){observedPlace=position;placeSince=p.tick}
+    if(position!==confirmedPlace&&p.tick-placeSince>=4){
+      const gained=position<confirmedPlace
+      confirmedPlace=position
+      if(p.tick>23&&p.tick-rankEventTick>20&&!state.recovery&&performance.now()>=feedbackUntil-650){
+        rankEventTick=p.tick
+        audio?.feedback(gained?"pass":"behind")
+        pulseRace(gained?"gain":"choice",(gained?"Position gained":"Position lost")+" · P"+position)
+      }
+    }
   }
+}
+function resetRacePulseOnFinish(){
+  clearTimeout(pulseTimer)
+  delete $pulse.dataset.kind
+  feedbackUntil=0
+  $("toast").textContent=""
 }
 addEventListener("keydown",e=>{
   if($("replaceRun").open||$("collection").open||e.repeat||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open||raceSetup.open)return
@@ -2861,8 +3291,8 @@ addEventListener("keydown",e=>{
   if(target instanceof HTMLElement&&target.closest("input,select,textarea,[contenteditable=true]"))return
   if(mode==="decision"&&/^[1-6]$/.test(e.key))select(Number(e.key)-1)
   if(e.key==="Enter"&&target instanceof HTMLElement&&target.closest("button,summary,a"))return
-  if(e.key==="Escape"&&mode==="intro"&&referenceDesktop.matches)desktopQuit()
-  if(e.key==="Enter"&&!season&&mode==="intro")openLoadout()
+  if(e.key==="Escape"&&mode==="intro"&&referenceDesktop.matches){initAudio();audio?.feedback("back");desktopQuit()}
+  if(e.key==="Enter"&&!season&&mode==="intro"){initAudio();audio?.feedback("ui");openLoadout()}
   else if(e.key==="Enter"&&!season&&mode==="end")begin()
 })
 const calls={
@@ -2890,6 +3320,9 @@ const calls={
   "Slipstream":"Stay in the tow.",
   "Break tow":"Break the tow now.",
   "Overdrive":"Overdrive on. Push now!",
+  "Torque Burst":"Short gears. Make the pass!",
+  "Settle chassis":"Back off and get the tires planted.",
+  "Last gamble":"One last chance. Going for it!",
   "Lost traction":"Wheelspin! Lost the rear.",
   "Spin · recovering":"I've spun. Getting back on."
 }
@@ -2958,7 +3391,8 @@ function frame(now){
       : mode==="end"?"RESULT":gapFields===null?"LEADING":gapFields+" FIELDS AHEAD"
     $("hud").innerHTML=`<span>P${place} / ${state.cars.length} · ${raceTime(p.tick)}</span><span>${raceStatus}</span><span>${Math.floor(100*p.position/race.finish)}% · LAP ${currentLap(p.position)}/${laps}</span>`
     radioUpdate(p)
-    $("toast").textContent=mode==="crash"?"Lost control":running&&p.tick<state.until?state.message:""
+    const message=mode==="crash"?"Lost control":running&&now<feedbackUntil?feedbackText:running&&p.tick<state.until?state.message:""
+    if($("toast").textContent!==message)$("toast").textContent=message
   }
   requestAnimationFrame(frame)
 }
