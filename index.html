@@ -103,11 +103,14 @@ dialog .primary{font-size:15px}
 #tacticsLab{max-height:88dvh}
 #tacticsLab select{font-size:16px;max-width:100%;padding:6px;background:#302946;color:white}
 #tacticsLab li{margin:.5em 0}
-#careerParts:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.75rem}
+#careerParts:not([hidden]){display:grid;gap:.65rem;margin-top:.75rem}
+.garage-tabs{display:flex;flex-wrap:wrap;gap:.35rem}
+.garage-tabs button{font-size:.875rem;min-height:44px}
+.garage-tabs [aria-pressed="true"]{border:1px solid #ffcb54;color:#ffcb54}
+#careerParts fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:.65rem}
 #careerParts fieldset{min-width:0;margin:0;padding:.6rem;border:1px solid #62557b;border-radius:.5rem}
 #careerParts legend{color:#ffcf65;font-weight:800}
-.career-part{padding:.65rem .25rem;border-bottom:1px solid #62557b}
-.career-part:last-child{border-bottom:0}
+.career-part{min-width:0;padding:.65rem .55rem;background:#211933;border-radius:.35rem}
 .career-part p{margin:.35rem 0}
 .career-part small,.next-effect{color:#c8b7df}
 .career-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
@@ -146,7 +149,6 @@ dialog .primary{font-size:15px}
 <label for="starterPicker">Starting build</label> <select id="starterPicker"></select>
 <p id="presetNote" hidden>Preset kits replace custom parts. Their effects do not stack.</p>
 <div id="careerParts"></div>
-<p>Spoiler, chassis and suspension: stock in this prototype.</p>
 <details><summary>Preset kit details</summary><ul id="starterDetails"></ul></details>
 <label for="labPicker">Starting tactic</label> <select id="labPicker"></select>
 <p id="labStatus" aria-live="polite"></p>
@@ -251,7 +253,8 @@ function createRace(track                 , car = {
   return { initial, step, pause, choose, finish }
 }
 
-const garageSlots=["engine","wheels"]
+const garageSlots=["engine","wheels","spoiler","chassis","suspension"]
+const garageSlotLabels={engine:"Engine",wheels:"Wheels",spoiler:"Spoiler",chassis:"Chassis",suspension:"Suspension"}
 const garageParts={
   "stock-engine":{slot:"engine",name:"Stock engine",cost:0,levels:[35,80],
     effects:["Standard acceleration.","Slightly stronger corner exits.","Stronger corner exits."]},
@@ -263,7 +266,22 @@ const garageParts={
       "Hold Line restores 2 grip at any grip level."]},
   "rain":{slot:"wheels",name:"Rain wheels",cost:55,levels:[55,100],
     effects:["Ignore the damp grip penalty. Slower exits from dry corners.",
-      "Reduce the dry exit penalty.","Further reduce the dry exit penalty."]}
+      "Reduce the dry exit penalty.","Further reduce the dry exit penalty."]},
+  "stock-spoiler":{slot:"spoiler",name:"Stock spoiler",cost:0,levels:[35,80],
+    effects:["Standard aero.","Slightly faster exits from fast dry corners.","Faster exits from fast dry corners."]},
+  "low-drag-wing":{slot:"spoiler",name:"Low-Drag Wing",cost:60,levels:[60,110],
+    effects:["+5 km/h top speed and stronger straight pull above 215 km/h. Fast dry corners have 1 less effective grip.",
+      "+7 km/h top speed. Same fast-corner grip penalty.","+9 km/h top speed. Same fast-corner grip penalty."]},
+  "stock-chassis":{slot:"chassis",name:"Stock chassis",cost:0,levels:[35,80],
+    effects:["Standard chassis.","Slightly better straight acceleration below 140 km/h.","Better straight acceleration below 140 km/h."]},
+  "draft-chassis":{slot:"chassis",name:"Draft Chassis",cost:65,levels:[65,115],
+    effects:["Slipstream lasts 0.3 s longer and pulls harder. Weaker above 175 km/h on straights with no car ahead within 75 fields.",
+      "Slipstream lasts 0.5 s longer. Same clean-air penalty.","Slipstream lasts 0.7 s longer. Same clean-air penalty."]},
+  "stock-suspension":{slot:"suspension",name:"Stock suspension",cost:0,levels:[30,75],
+    effects:["Standard spin recovery.","Recover 0.1 s faster after a spin.","Recover 0.2 s faster after a spin."]},
+  "rival-suspension":{slot:"suspension",name:"Rival Suspension",cost:55,levels:[55,100],
+    effects:["A clean Cover Inside gives a faster exit. Spins take 0.3 s longer to recover.",
+      "Stronger Cover Inside exit. Same spin penalty.","Strongest Cover Inside exit. Same spin penalty."]}
 }
 
 
@@ -273,7 +291,10 @@ const garageParts={
 
 
 
-const garageDefaults={engine:"stock-engine",wheels:"stock-wheels"}
+const garageDefaults={
+  engine:"stock-engine",wheels:"stock-wheels",spoiler:"stock-spoiler",
+  chassis:"stock-chassis",suspension:"stock-suspension"
+}
 function garageRecord(value        )                       {
   return value&&typeof value==="object"?value                          :{}
 }
@@ -290,11 +311,11 @@ function normalizeGarageBuild(value        )            {
     return validGaragePart(id)&&garageParts[id].slot===slot
       ?{id,level:garageInt(level,garageParts[id].levels.length)}:{id:garageDefaults[slot],level:0}
   }
-  return {engine:clean("engine"),wheels:clean("wheels")}
+  return Object.fromEntries(garageSlots.map(slot=>[slot,clean(slot)]))
 }
 function normalizeGarage(value        )               {
   const raw=garageRecord(value)
-  const owned                        ={"stock-engine":0,"stock-wheels":0}
+  const owned                        =Object.fromEntries(Object.values(garageDefaults).map(id=>[id,0]))
   const rawOwned=garageRecord(raw.owned)
   for(const key of Object.keys(garageParts)                ){
     const level=rawOwned[key]
@@ -309,8 +330,10 @@ function normalizeGarage(value        )               {
   return {credits:garageInt(raw.credits),owned,equipped,run:garageInt(raw.run),paidThrough:garageInt(raw.paidThrough,10)}
 }
 function garageBuild(p               )            {
-  const {engine,wheels}=p.equipped
-  return {engine:{id:engine,level:p.owned[engine]??0},wheels:{id:wheels,level:p.owned[wheels]??0}}
+  return Object.fromEntries(garageSlots.map(slot=>{
+    const id=p.equipped[slot]
+    return [slot,{id,level:p.owned[id]??0}]
+  }))
 }
 function equipGaragePart(p               ,id           )               {
   return validGaragePart(id)&&p.owned[id]!==undefined
@@ -458,7 +481,11 @@ const parts = [
   ["Boost regulator","Extra acceleration above 200 km/h while boost is active."]
 ]
 const partClass=(id       )=>id>=18?1:id>=15?0:Math.floor(id/5)
-const topSpeed=(build         )=>stockSpeed+(build.includes(15)?25:0)+(build.includes(16)?15:0)
+const topSpeed=(build         ,career                  )=>{
+  const wing=career?.spoiler
+  const gain=wing?.id==="low-drag-wing"?5+2*wing.level:0
+  return Math.min(ceiling,stockSpeed+(build.includes(15)?25:0)+(build.includes(16)?15:0)+gain)
+}
 const calendar=[0,1,2,0,2,1,2,0,1,2]
 const opponents=[
   {name:"Jax Vega",style:"Overtaker",priority:[6,10,16,1,14,19,2,15,0,12,17,8,4,5,7,9,13,3,11,18]},
@@ -579,6 +606,7 @@ function cupRace(cup    ){
   grid.tireManagement=cup.elimination
   grid.ladder=cup.elimination&&cup.ladder===true
   grid.careerBuild=cup.elimination&&!starterKit(cup.starterPart)&&cup.careerBuild?normalizeGarageBuild(cup.careerBuild):null
+  grid.maxSpeed=topSpeed(grid.build,grid.careerBuild)
   grid.labTactic=cup.elimination?cleanLabTactic(cup.labTactic):null
   grid.runTactic=cup.elimination?cleanLabTactic(cup.runTactic):null
   const count=cup.garages.length+1
@@ -659,13 +687,29 @@ function riskAt(index        , speed        , grip        , track       ) {
   return { label: "Extreme risk · DNF possible", failure: .85, retirement: .35 }
 }
 
+function fastDryTurn(turn                                          ){
+  return !!turn&&turn.road===0&&turn.sharpness<=4
+}
+function cornerGripOffset(d       ,turn                               ){
+  const wet=d.build.includes(5)||d.careerBuild?.wheels.id==="rain"?-turn.road:0
+  const wing=d.careerBuild?.spoiler?.id==="low-drag-wing"&&fastDryTurn(turn)?1:0
+  return wet-wing
+}
+function spinRecoveryTicks(d       ){
+  const base=d.build.includes(7)?6:12
+  const suspension=d.careerBuild?.suspension
+  return base+(suspension?.id==="rival-suspension"?3:-(suspension?.level??0))
+}
 function standardOptions(s       , id=0) {
   const {turns,limit,race}=tracks[s.track]
   const {straight,context} = situation(s,id)
   if (straight) {
     const canCool = s.grip < 4 && s.next < turns.length
+    const draft=s.careerBuild?.chassis
+    const draftTicks=draft?.id==="draft-chassis"?3+2*draft.level:0
     const special = {
-      chase: {name:"Slipstream", detail:"Draft for 1.6 s", boost:s.build.includes(6)?4:2, ticks:16, failure:s.build.includes(6)?0:.08},
+      chase: {name:"Slipstream", detail:"Draft for "+(16+draftTicks)/10+" s"+(draftTicks?" · Stronger pull":""),
+        boost:(s.build.includes(6)?4:2)+Number(draftTicks>0), ticks:16+draftTicks, failure:s.build.includes(6)?0:.08},
       defend: {name:"Break tow", detail:"Short exit burst", boost:4, ticks:9, failure:.25},
       clear: canCool
         ? {name:"Cool tires", detail:"Lift for 1.2 s", boost:-2, ticks:12, failure:0}
@@ -679,7 +723,7 @@ function standardOptions(s       , id=0) {
     ].map(o=>({...o, risk:o.failure===0?"Safe":o.failure<.1?"Low risk":o.failure<.5?"Medium risk":"High risk"}))
   }
   const turn=turns[s.next]
-  const bonus=s.build.includes(5)||s.careerBuild?.wheels.id==="rain"?-turn.road:0
+  const bonus=cornerGripOffset(s,turn)
   const available=s.grip+turn.road+bonus
   function line(name       , extra       , exitPull       , grip       ) {
     const speed=limit(s.next)+extra*scale
@@ -690,10 +734,12 @@ function standardOptions(s       , id=0) {
   // Judge risk using entry grip; the spend affects subsequent choices.
   // Elimination rewards planning tire recovery over the whole race.
   const afterBalanced=s.tireManagement?Math.max(0,s.grip-1):s.grip
+  const suspension=s.careerBuild?.suspension
+  const rivalExit=suspension?.id==="rival-suspension" ? .9+suspension.level*.35 : 0
   const balanced = available<2
     ? line("Late apex",0,s.tireManagement ? 0.5 : 3,s.grip)
     : context==="defend"
-      ? line("Cover inside",1,2,afterBalanced)
+      ? line("Cover inside",1,2+rivalExit,afterBalanced)
       : line(context==="chase"?"Late brake":turn.road?"Wet line":"Carry speed",
           Math.min(2,available-1),0,afterBalanced)
   const push=Math.min(turn.sharpness,available<=0?3:Math.max(2,available))
@@ -755,6 +801,9 @@ function options(s      ,id=0)         {
     if(straight&&"boost" in push&&push.name==="Overdrive"&&s.charge){
       list[2]={...push,boost:push.boost+s.charge*.65,detail:push.detail+" · Spend "+s.charge+" charge for extra pull"}
     }
+  }
+  if(id===0&&!straight&&list[1]?.name==="Cover inside"&&s.careerBuild?.suspension?.id==="rival-suspension"){
+    list[1].detail+=" · Suspension bonus on clean entry"
   }
   for(const system of s.build){
     if(partClass(system)!==2)continue
@@ -841,7 +890,7 @@ function commitTactic(s        ,d        ,id        ,choice        ) {
     d.target=pick.speed
     d.exitPull=pick.exitPull
     d.protectedEntry=pick.system===12
-    d.entryGrip=d.grip-(d.build.includes(5)||d.careerBuild?.wheels.id==="rain"?turns[d.next] .road:0)
+    d.entryGrip=d.grip+cornerGripOffset(d,turns[d.next] )
     d.next++
   } else {
     const failed=cornerRoll(s.seed,(d.identity+1)*1000+100+d.straights)<pick.failure
@@ -900,6 +949,15 @@ function driveTick(s       ,choice        )        {
       if(engine.id==="stock-engine")extra+=engine.level*.25
       if(wheels.id==="rain"&&turn?.road===0)extra-=.45-wheels.level*.15
     }
+    if(d.careerBuild){
+      const {spoiler,chassis}=d.careerBuild
+      if(onExit&&fastDryTurn(turn)&&spoiler?.id==="stock-spoiler")extra+=spoiler.level*.22
+      if(remaining>0||remaining<-270*scale){
+        if(spoiler?.id==="low-drag-wing"&&v>215)extra+=.35
+        if(chassis?.id==="stock-chassis"&&v<140)extra+=chassis.level*.25
+        if(chassis?.id==="draft-chassis"&&v>=175&&!s.cars.some(c=>c.position>car.position&&c.position-car.position<=75*scale))extra-=.18
+      }
+    }
     let speed=accelerate(v,d,extra)
     if(d.recovery){
       speed=2*scale
@@ -920,7 +978,7 @@ function driveTick(s       ,choice        )        {
       const roll=cornerRoll(s.seed,(d.identity+1)*1000+index)
       if(!d.protectedEntry && roll<risk.failure){
         d.out=roll<risk.retirement
-        d.recovery=d.build.includes(7)?6:12
+        d.recovery=spinRecoveryTicks(d)
         d.exitPull=0
         d.target=limit(index)
         d.message=d.out?"Lost control":"Spin · recovering"
@@ -1728,11 +1786,13 @@ function saveGarage(progress){
   catch{garageStorage=false}
 }
 readGarage()
-function garageLabel(build){
-  return garageSlots.map(slot=>{
+let activeGarageSlot="engine"
+function garageLabel(build,compact=false){
+  const slots=compact?garageSlots.filter(slot=>build[slot].level||garageParts[build[slot].id].cost):garageSlots
+  return slots.map(slot=>{
     const {id,level}=build[slot]
     return garageParts[id].name+(level?" Lv "+level:"")
-  }).join(" / ")
+  }).join(" / ")||"All stock"
 }
 function renderCareerGarage(){
   const target=$("careerParts")
@@ -1741,8 +1801,10 @@ function renderCareerGarage(){
   target.hidden=tacticProgress.starter!==null
   $("presetNote").hidden=!target.hidden
   if(target.hidden)return
-  target.innerHTML=garageSlots.map(slot=>
-    `<fieldset><legend>${slot==="engine"?"Engine":"Wheels"}</legend>
+  const slot=activeGarageSlot
+  target.innerHTML=`<div class="garage-tabs" role="group" aria-label="Car part categories">
+    ${garageSlots.map(key=>`<button id="garage-${key}" type="button" data-slot="${key}" aria-pressed="${key===slot}">${garageSlotLabels[key]}</button>`).join("")}</div>
+    <fieldset><legend>${garageSlotLabels[slot]}</legend>
     ${Object.entries(garageParts).filter(([,p])=>p.slot===slot).map(([id,p])=>{
       const level=garageProgress.owned[id]
       const equipped=garageProgress.equipped[slot]===id
@@ -1753,8 +1815,12 @@ function renderCareerGarage(){
         <div class="career-actions">
         ${level===undefined?"":`<button id="equip-${id}" data-equip="${id}" type="button" aria-pressed="${equipped}">${equipped?"Equipped":"Equip"}</button>`}
         ${cost===undefined?"":`<button id="buy-${id}" data-buy="${id}" type="button" ${garageProgress.credits<cost?"disabled":""}>${level===undefined?"Buy":"Upgrade"} · ${cost} cr</button>`}</div></div>`
-    }).join("")}</fieldset>`).join("")
-  target.querySelectorAll("button").forEach(button=>button.onclick=()=>{
+    }).join("")}</fieldset>`
+  target.querySelectorAll("[data-slot]").forEach(button=>button.onclick=()=>{
+    activeGarageSlot=button.dataset.slot
+    renderCareerGarage()
+  })
+  target.querySelectorAll("[data-buy], [data-equip]").forEach(button=>button.onclick=()=>{
     readGarage()
     const {buy,equip}=button.dataset
     const next=buy?buyGaragePart(garageProgress,buy):equipGaragePart(garageProgress,equip)
@@ -1798,7 +1864,7 @@ function refreshLab(){
   $("labDetails").innerHTML=tacticUnlocks.map(t=>
     `<li><strong>${t.name}</strong> · ${unlocked.includes(t)?"Unlocked":t.unlock}<br>${t.detail}</li>`).join("")
   renderCareerGarage()
-  const build=tacticProgress.starter===null?garageLabel(garageBuild(garageProgress)):starterLabel(tacticProgress.starter)
+  const build=tacticProgress.starter===null?garageLabel(garageBuild(garageProgress),true):starterLabel(tacticProgress.starter)
   $("labStatus").textContent=(tacticStorage&&garageStorage?"Next new Elimination run: ":"For this browser session only: ")+build+" · "+labLabel(tacticProgress.selected)
 }
 $("labPicker").onchange=()=>{
@@ -1911,9 +1977,9 @@ function garage(){
     return `<div><b>${profile.name} · ${profile.style}</b><br>${stance} · ${wins} wins · + ${parts[build.at(-1)][0]}</div>`
   }).join("")
   panel.innerHTML=`${season.elimination?"ELIMINATION":"SUNSET CUP"} · ROUND ${season.round+1} / 10 · SEED ${season.seed}
-    <h2>${venue().name} · ${venue().note}</h2><strong>Choose an upgrade · Current top speed ${topSpeed(seasonParts(season))} km/h</strong>
+    <h2>${venue().name} · ${venue().note}</h2><strong>Choose an upgrade · Current top speed ${topSpeed(seasonParts(season),season.careerBuild)} km/h</strong>
     <p>${season.elimination?(rivals.length+1)+" cars · Finish P"+rivals.length+" or better · Last place ends your run":season.round?standings():"Ten races · 5 / 3 / 1 points · A crash ends your run"}</p>
-    ${season.elimination?`<p class="equipped">Starter: ${season.careerBuild?garageLabel(season.careerBuild):starterLabel(season.starterPart)} · Tactics: ${labLabel(season.labTactic)}${season.runTactic?" + "+labLabel(season.runTactic):""}</p>`:""}
+    ${season.elimination?`<p class="equipped">Starter: ${season.careerBuild?garageLabel(season.careerBuild,true):starterLabel(season.starterPart)} · Tactics: ${labLabel(season.labTactic)}${season.runTactic?" + "+labLabel(season.runTactic):""}</p>`:""}
     ${tacticOffers.length?`<p class="draft">Choose one extra tactic for this run, or skip it.</p><div class="tactic-draft">
       ${tacticOffers.map(t=>`<button type="button" data-tactic="${t.id}" aria-pressed="false" title="${t.detail}">${t.name}</button>`).join("")}
       <button type="button" data-tactic="" aria-pressed="true">Skip</button></div><p class="draft" id="draftDetails" aria-live="polite">The tactic expires at the end of the run.</p>`:""}
@@ -2069,7 +2135,7 @@ function tick(){
     const decision=1+state.next+[...venue().tacticalStraights].filter(i=>i<state.straights).length
     panel.innerHTML=`DECISION ${decision}/18 · ${straight?"STRAIGHT":"CORNER"} · ${traffic} · TIME FROZEN
       <h2>${title}</h2>
-      <p id="lesson">${explainGrip(straight,t)}${hybridCapacity(state)?" Hybrid charge: "+state.charge+"/"+hybridCapacity(state)+".":""}</p>
+      <p id="lesson">${explainGrip(straight,t)}${!straight&&fastDryTurn(t)&&state.careerBuild?.spoiler?.id==="low-drag-wing"?" Low-Drag Wing costs 1 effective grip here.":""}${hybridCapacity(state)?" Hybrid charge: "+state.charge+"/"+hybridCapacity(state)+".":""}</p>
       <div id="choices">${options(state).map((o,i)=>`<button class="pick ${o.system?"system":""}">[${i+1}] ${o.name}
       <small>${o.system===12?"1×/lap · ":o.system?"1× · ":""}${o.detail}</small><small class="after">${gripChange(o.grip)}</small>
       <small class="${o.risk==="Medium risk"?"medium":/^(High|Extreme)/.test(o.risk)?"warn":""}">${riskText(o)}</small></button>`).join("")}</div>`
@@ -2140,7 +2206,7 @@ function frame(now){
     if(previous<975&&crashMs>=975)audio?.hit()
     if(crashMs===1500)tick()
   }
-  const duration=state.build.includes(7)?6:12
+  const duration=spinRecoveryTicks(state)
   const spin=state.out?crashMs/1500:state.recovery?(duration-state.recovery+elapsed/100)/duration:0
   const {turns,race}=venue()
   const corner=turns.some(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
