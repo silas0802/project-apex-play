@@ -102,6 +102,17 @@ dialog .primary{font-size:15px}
 #tacticsLab{max-height:88dvh}
 #tacticsLab select{font-size:16px;max-width:100%;padding:6px;background:#302946;color:white}
 #tacticsLab li{margin:.5em 0}
+#careerParts:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.75rem}
+#careerParts fieldset{min-width:0;margin:0;padding:.6rem;border:1px solid #62557b;border-radius:.5rem}
+#careerParts legend{color:#ffcf65;font-weight:800}
+.career-part{padding:.65rem .25rem;border-bottom:1px solid #62557b}
+.career-part:last-child{border-bottom:0}
+.career-part p{margin:.35rem 0}
+.career-part small,.next-effect{color:#c8b7df}
+.career-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+.career-actions [aria-pressed="true"]{border:1px solid #67e9d8;color:#67e9d8}
+.career-actions button:disabled{opacity:.55;cursor:not-allowed}
+.career-launch{position:sticky;bottom:0;background:#211933;padding:.55rem 0;display:flex;flex-wrap:wrap;gap:.5rem}
 #tacticsButton{margin:.4em 0}
 #panel .equipped{margin:.3em 0;color:#91eee4}
 #panel .earned{color:#ffcb54}
@@ -129,13 +140,17 @@ dialog .primary{font-size:15px}
 </dialog>
 <dialog id="tacticsLab" aria-labelledby="labTitle">
 <h2 id="labTitle">Elimination setup</h2>
-<p>Choose one starter kit and one starting tactic for the whole run. The opening field has developing drivers; the surviving front-runners and later-round pace ramp make a stock title a long shot. Career unlocks stay owned, and only the selected kit applies.</p>
-<label for="starterPicker">Starter kit</label> <select id="starterPicker"></select>
-<ul id="starterDetails"></ul>
+<p>Equip a starting build and a tactic for the whole run. Earn credits at every classified finish: better places and later rounds pay more. Garage purchases are permanent. Between races, you still pick separate upgrades that expire when the run ends.</p>
+<p><strong id="careerCredits" aria-live="polite"></strong></p>
+<label for="starterPicker">Starting build</label> <select id="starterPicker"></select>
+<p id="presetNote" hidden>Preset kits replace custom parts. Their effects do not stack.</p>
+<div id="careerParts"></div>
+<p>Spoiler, chassis and suspension: stock in this prototype.</p>
+<details><summary>Preset kit details</summary><ul id="starterDetails"></ul></details>
 <label for="labPicker">Starting tactic</label> <select id="labPicker"></select>
 <p id="labStatus" aria-live="polite"></p>
 <ul id="labDetails"></ul>
-<button id="launchElimination" class="primary">Start Elimination</button> <form method="dialog" style="display:inline"><button class="primary">Cancel</button></form>
+<div class="career-launch"><button id="launchElimination" class="primary">Start Elimination</button><form method="dialog"><button>Cancel</button></form></div>
 </dialog>
 <div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div>
 <button id="grip" aria-haspopup="dialog" title="Open tire grip guide">Grip guide ?</button>
@@ -234,6 +249,98 @@ function createRace(track                 , car = {
 
   return { initial, step, pause, choose, finish }
 }
+
+const garageSlots=["engine","wheels"]
+const garageParts={
+  "stock-engine":{slot:"engine",name:"Stock engine",cost:0,levels:[35,80],
+    effects:["Standard acceleration.","Slightly stronger corner exits.","Stronger corner exits."]},
+  "hybrid":{slot:"engine",name:"Hybrid engine",cost:65,levels:[65,120],
+    effects:["Hold Line stores charge (2 max). Overdrive consumes it for extra pull.",
+      "Charge capacity rises to 3.","Charge capacity rises to 4."]},
+  "stock-wheels":{slot:"wheels",name:"Stock wheels",cost:0,levels:[30,75],
+    effects:["Standard grip recovery.","Hold Line restores 2 grip when starting at 0–1 grip.",
+      "Hold Line restores 2 grip at any grip level."]},
+  "rain":{slot:"wheels",name:"Rain wheels",cost:55,levels:[55,100],
+    effects:["Ignore the damp grip penalty. Slower exits from dry corners.",
+      "Reduce the dry exit penalty.","Further reduce the dry exit penalty."]}
+}
+
+
+
+
+
+
+
+
+const garageDefaults={engine:"stock-engine",wheels:"stock-wheels"}
+function garageRecord(value        )                       {
+  return value&&typeof value==="object"?value                          :{}
+}
+function validGaragePart(v        )                {
+  return typeof v==="string"&&Object.hasOwn(garageParts,v)
+}
+function garageInt(v        ,max=Number.MAX_SAFE_INTEGER)       {
+  return typeof v==="number"&&Number.isSafeInteger(v)&&v>=0&&v<=max?v:0
+}
+function normalizeGarageBuild(value        )            {
+  const raw=garageRecord(value)
+  const clean=(slot           )             =>{
+    const {id,level}=garageRecord(raw[slot])
+    return validGaragePart(id)&&garageParts[id].slot===slot
+      ?{id,level:garageInt(level,garageParts[id].levels.length)}:{id:garageDefaults[slot],level:0}
+  }
+  return {engine:clean("engine"),wheels:clean("wheels")}
+}
+function normalizeGarage(value        )               {
+  const raw=garageRecord(value)
+  const owned                        ={"stock-engine":0,"stock-wheels":0}
+  const rawOwned=garageRecord(raw.owned)
+  for(const key of Object.keys(garageParts)                ){
+    const level=rawOwned[key]
+    if(typeof level==="number"&&Number.isInteger(level)&&level>=0&&level<=garageParts[key].levels.length)owned[key]=level
+  }
+  const picked=garageRecord(raw.equipped)
+  const equipped                           ={...garageDefaults}
+  for(const slot of garageSlots){
+    const part=picked[slot]
+    if(validGaragePart(part)&&garageParts[part].slot===slot&&owned[part]!==undefined)equipped[slot]=part
+  }
+  return {credits:garageInt(raw.credits),owned,equipped,run:garageInt(raw.run),paidThrough:garageInt(raw.paidThrough,10)}
+}
+function garageBuild(p               )            {
+  const {engine,wheels}=p.equipped
+  return {engine:{id:engine,level:p.owned[engine]??0},wheels:{id:wheels,level:p.owned[wheels]??0}}
+}
+function equipGaragePart(p               ,id           )               {
+  return validGaragePart(id)&&p.owned[id]!==undefined
+    ?{...p,equipped:{...p.equipped,[garageParts[id].slot]:id}}:p
+}
+function buyGaragePart(p               ,id           )               {
+  if(!validGaragePart(id))return p
+  const level=p.owned[id], part=garageParts[id]
+  const cost=level===undefined?part.cost:part.levels[level]
+  return cost===undefined||p.credits<cost?p
+    :{...p,credits:p.credits-cost,owned:{...p.owned,[id]:level===undefined?0:level+1}}
+}
+const depthCredits=[0,14,39,86,125,155,185,215,245,275]
+function raceCredits(round       ,place       ,field       ){
+  const valid=Number.isInteger(round)&&round>=1&&round<=depthCredits.length
+    &&Number.isInteger(field)&&field===13-round&&Number.isInteger(place)&&place>=1&&place<=field
+  const depth=valid?depthCredits[round-1] :0
+  const finish=valid?8+2*(field-place):0
+  return {finish,depth,total:finish+depth}
+}
+function issueGarageRun(p               )               {
+  return {...p,run:p.run+1,paidThrough:0}
+}
+function settleRaceCredits(p               ,run       ,round       ,place       ,field       ){
+  const payout=raceCredits(round,place,field)
+  if(run<=0||run!==p.run||round<=p.paidThrough||!payout.total)return {progress:p,payout:null}
+  const progress={...p,credits:Math.min(Number.MAX_SAFE_INTEGER,p.credits+payout.total),paidThrough:round}
+  return {progress,payout}
+}
+
+
 
 
 
@@ -422,9 +529,10 @@ function earnTactics(progress               ,round       ,finished        ,advan
   const bestRound=Math.max(progress.bestRound,round)
   return normalizeTacticProgress({...progress,finished:true,bestRound:advanced?Math.min(calendar.length,Math.max(bestRound,round+1)):bestRound})
 }
-function newCup(seed       ,elimination=false,labTactic               =null,starterPart                 =null){
+function newCup(seed       ,elimination=false,labTactic               =null,starterPart                 =null,careerBuild                 =null){
   const field=elimination?roster:opponents
   return {seed,elimination,ladder:elimination,labTactic:elimination?cleanLabTactic(labTactic):null,
+    careerBuild:elimination&&!cleanStarterPart(starterPart)&&careerBuild?normalizeGarageBuild(careerBuild):null,creditRun:0,
     starterPart:elimination?cleanStarterPart(starterPart):null,runTactic:null                  ,ids:field.map((_,i)=>i),round:0,build:[]            ,scores:Array        (field.length+1).fill(0),history:[]              ,
     garages:field.map(()=>[]            )}
 }
@@ -432,6 +540,11 @@ function newCup(seed       ,elimination=false,labTactic               =null,star
 function seasonParts(cup    , build=cup.build){
   const starter=cup.elimination?starterKit(cup.starterPart):undefined
   return [...new Set([...(starter?.parts??[]),...build])]
+}
+function seasonOffers(cup    ){
+  const owned=seasonParts(cup)
+  if(cup.elimination&&!starterKit(cup.starterPart)&&cup.careerBuild?.wheels.id==="rain")owned.push(5)
+  return offers(cup.seed,cup.round,owned)
 }
 function midseasonTactics(cup    ){
   return cup.elimination&&cup.round>=2&&!cleanLabTactic(cup.runTactic)
@@ -464,6 +577,7 @@ function cupRace(cup    ){
   const grid=start(seed,seasonParts(cup),calendar[cup.round] ,cup.seed+cup.round)
   grid.tireManagement=cup.elimination
   grid.ladder=cup.elimination&&cup.ladder===true
+  grid.careerBuild=cup.elimination&&!starterKit(cup.starterPart)&&cup.careerBuild?normalizeGarageBuild(cup.careerBuild):null
   grid.labTactic=cup.elimination?cleanLabTactic(cup.labTactic):null
   grid.runTactic=cup.elimination?cleanLabTactic(cup.runTactic):null
   const count=cup.garages.length+1
@@ -494,7 +608,7 @@ function completeRound(cup    ,s       )     {
 }
 function driver(build         =[],track=0) {
   return {
-    maxSpeed:topSpeed(build),remainder:0,
+    maxSpeed:topSpeed(build),remainder:0,careerBuild:null                    ,charge:0,
     identity:-1, stance:"Balanced", lastChoice: -1, entrySpeed: 0,
     track,tireManagement:false,ladder:false,pacePull:0,labTactic:null                  ,runTactic:null                  ,build:[...build], used:[]            , aeroLap:-1, protectedEntry:false,
     straights: 0, boost: 0, boostTicks: 0, exitPull: 0,
@@ -564,7 +678,7 @@ function standardOptions(s       , id=0) {
     ].map(o=>({...o, risk:o.failure===0?"Safe":o.failure<.1?"Low risk":o.failure<.5?"Medium risk":"High risk"}))
   }
   const turn=turns[s.next]
-  const bonus=s.build.includes(5)?-turn.road:0
+  const bonus=s.build.includes(5)||s.careerBuild?.wheels.id==="rain"?-turn.road:0
   const available=s.grip+turn.road+bonus
   function line(name       , extra       , exitPull       , grip       ) {
     const speed=limit(s.next)+extra*scale
@@ -585,10 +699,18 @@ function standardOptions(s       , id=0) {
   const attack=available<=0?"Last gamble":context==="chase"?"Dive inside":context==="defend"?"Push exit":
     turn.road?"Attack apex":"Full send"
   return [
-    line("Hold line",0,0,Math.min(4,s.grip+(s.build.includes(9)?2:1))),
+    line("Hold line",0,0,Math.min(4,s.grip+holdRecovery(s))),
     balanced,
     line(attack,push,context==="defend"?2:0,Math.max(0,s.grip-1))
   ]
+}
+function holdRecovery(s       ){
+  const wheels=s.careerBuild?.wheels
+  return s.build.includes(9)||wheels?.id==="stock-wheels"&&(wheels.level>=2||wheels.level===1&&s.grip<=1)?2:1
+}
+function hybridCapacity(s       ){
+  const engine=s.careerBuild?.engine
+  return engine?.id==="hybrid"?2+engine.level:0
 }
 
 // Only promise speed reachable with the remaining run-up. Ignore conditional
@@ -624,6 +746,13 @@ function options(s      ,id=0)         {
         list[2]={name:"Wet Exit",detail:safe+" km/h · Fast exit",speed:safe,
           exitPull:3,grip:s.grip-1,risk:"Safe"}
       }
+    }
+  }
+  if(id===0&&hybridCapacity(s)){
+    if(!straight && s.charge<hybridCapacity(s))list[0] .detail+=" · +1 charge"
+    const push=list[2]
+    if(straight&&"boost" in push&&push.name==="Overdrive"&&s.charge){
+      list[2]={...push,boost:push.boost+s.charge*.65,detail:push.detail+" · Spend "+s.charge+" charge for extra pull"}
     }
   }
   for(const system of s.build){
@@ -699,6 +828,9 @@ function rivalChoice(s        , d        , id        ) {
 function commitTactic(s        ,d        ,id        ,choice        ) {
   const {turns,limit,race}=tracks[s.track]
   const pick=options({...d,cars:s.cars},id)[choice]
+  const capacity=hybridCapacity(d)
+  if(capacity&&pick.name==="Hold line")d.charge=Math.min(capacity,d.charge+1)
+  if(capacity&&pick.name==="Overdrive")d.charge=0
   d.lastChoice=choice
   if(pick.system===12)d.aeroLap=Math.floor(d.next/4)
   if(pick.system!==undefined&&!d.used.includes(pick.system))d.used=[...d.used,pick.system]
@@ -708,7 +840,7 @@ function commitTactic(s        ,d        ,id        ,choice        ) {
     d.target=pick.speed
     d.exitPull=pick.exitPull
     d.protectedEntry=pick.system===12
-    d.entryGrip=d.grip-(d.build.includes(5)?turns[d.next] .road:0)
+    d.entryGrip=d.grip-(d.build.includes(5)||d.careerBuild?.wheels.id==="rain"?turns[d.next] .road:0)
     d.next++
   } else {
     const failed=cornerRoll(s.seed,(d.identity+1)*1000+100+d.straights)<pick.failure
@@ -761,6 +893,11 @@ function driveTick(s       ,choice        )        {
         +Number(d.build.includes(17)&&v>=180&&v<=215)
         +Number(d.build.includes(18)&&v>200&&s.cars.every(c=>c.position<=car.position))
         +Number(d.build.includes(19)&&v>200&&boost>0)
+    }
+    if(onExit&&d.careerBuild){
+      const {engine,wheels}=d.careerBuild
+      if(engine.id==="stock-engine")extra+=engine.level*.25
+      if(wheels.id==="rain"&&turn?.road===0)extra-=.45-wheels.level*.15
     }
     let speed=accelerate(v,d,extra)
     if(d.recovery){
@@ -820,7 +957,8 @@ function scoreRound(s       , totals         ){
 function newLog(s     ){
   const circuit=tracks[s.track]
   return {
-    version:1, rules:s.ladder?"elimination-ladder-v1":s.labTactic||s.runTactic?"elimination-tactics-v1":s.tireManagement?"elimination-grip-v1":"speed-builds-v3",
+    version:1, rules:s.careerBuild?"elimination-garage-v1":s.ladder?"elimination-ladder-v1":s.labTactic||s.runTactic?"elimination-tactics-v1":s.tireManagement?"elimination-grip-v1":"speed-builds-v3",
+    ...(s.careerBuild?{careerBuild:s.careerBuild}:{}),
     ...(s.labTactic?{labTactic:s.labTactic}:{}), ...(s.runTactic?{runTactic:s.runTactic}:{}), seed:s.seed, circuit:circuit.name, secondsPerTick:0.1,
     status:"running", tick:0, place:rank(s),
     drivers:[s,...s.rivals].map((d,i)=>({
@@ -861,6 +999,7 @@ function recordTick(log                          ,before     ,after     ){
         risk:pick.risk,context,gapFields:gap,
         outcome:straight?(d.message==="Lost traction"?"lost traction":"applied"):"pending"
       }
+      if(prev.charge!==d.charge){item.chargeBefore=prev.charge;item.chargeAfter=d.charge}
       if(!i){
         item.place=rank(before)
         item.gapsToRivals=before.cars.slice(1).map(c=>(c.position-old.position)/scale)
@@ -1575,7 +1714,54 @@ let season=null
 const names=["You",...opponents.map(o=>o.name)]
 const saves=[null,null]
 const keys=["apex.cup.v1","apex.elimination.v1"]
-const tacticKey="apex.tactics.v1"
+const tacticKey="apex.tactics.v1",garageKey="apex.garage.v1"
+let garageProgress=normalizeGarage(null), garageStorage=true
+function readGarage(){
+  if(!garageStorage)return
+  try{garageProgress=normalizeGarage(JSON.parse(localStorage.getItem(garageKey)))}
+  catch{garageStorage=false}
+}
+function saveGarage(progress){
+  garageProgress=progress
+  try{localStorage.setItem(garageKey,JSON.stringify(progress));garageStorage=true}
+  catch{garageStorage=false}
+}
+readGarage()
+function garageLabel(build){
+  return garageSlots.map(slot=>{
+    const {id,level}=build[slot]
+    return garageParts[id].name+(level?" Lv "+level:"")
+  }).join(" / ")
+}
+function renderCareerGarage(){
+  const target=$("careerParts")
+  const focused=document.activeElement?.id
+  $("careerCredits").textContent=garageProgress.credits+" credits"+(garageStorage?"":" · This session only")
+  target.hidden=tacticProgress.starter!==null
+  $("presetNote").hidden=!target.hidden
+  if(target.hidden)return
+  target.innerHTML=garageSlots.map(slot=>
+    `<fieldset><legend>${slot==="engine"?"Engine":"Wheels"}</legend>
+    ${Object.entries(garageParts).filter(([,p])=>p.slot===slot).map(([id,p])=>{
+      const level=garageProgress.owned[id]
+      const equipped=garageProgress.equipped[slot]===id
+      const cost=level===undefined?p.cost:p.levels[level]
+      return `<div class="career-part"><strong>${p.name}</strong> <small>${level===undefined?"Not owned":level===0?"Base":"Level "+level}</small>
+        <p>${p.effects[level??0]}</p>
+        ${cost!==undefined&&level!==undefined?`<p class="next-effect">Next: ${p.effects[level+1]}</p>`:""}
+        <div class="career-actions">
+        ${level===undefined?"":`<button id="equip-${id}" data-equip="${id}" type="button" aria-pressed="${equipped}">${equipped?"Equipped":"Equip"}</button>`}
+        ${cost===undefined?"":`<button id="buy-${id}" data-buy="${id}" type="button" ${garageProgress.credits<cost?"disabled":""}>${level===undefined?"Buy":"Upgrade"} · ${cost} cr</button>`}</div></div>`
+    }).join("")}</fieldset>`).join("")
+  target.querySelectorAll("button").forEach(button=>button.onclick=()=>{
+    readGarage()
+    const {buy,equip}=button.dataset
+    const next=buy?buyGaragePart(garageProgress,buy):equipGaragePart(garageProgress,equip)
+    if(next!==garageProgress)saveGarage(next)
+    refreshLab()
+  })
+  if(focused)document.getElementById(focused)?.focus({preventScroll:true})
+}
 let tacticProgress=normalizeTacticProgress(null), tacticStorage=true
 try{tacticProgress=normalizeTacticProgress(JSON.parse(localStorage.getItem(tacticKey)))}
 catch{tacticStorage=false}
@@ -1590,9 +1776,9 @@ function starterLabel(id){return starterKit(id)?.name??"Stock car"}
 function refreshLab(){
   const unlocked=unlockedTactics(tacticProgress)
   const starters=unlockedStarters(tacticProgress)
-  $("tacticsButton").textContent="Loadout · "+(unlocked.length+starters.length)+"/"+(tacticUnlocks.length+starterUnlocks.length)
+  $("tacticsButton").textContent="Garage · "+garageProgress.credits+" cr"
   const starter=$("starterPicker")
-  starter.replaceChildren(new Option("Stock car",""))
+  starter.replaceChildren(new Option("Custom parts",""))
   for(const p of starterUnlocks){
     const option=new Option(p.name+(starters.includes(p)?"":" · Locked"),String(p.id))
     option.disabled=!starters.includes(p)
@@ -1610,7 +1796,9 @@ function refreshLab(){
   picker.value=tacticProgress.selected??""
   $("labDetails").innerHTML=tacticUnlocks.map(t=>
     `<li><strong>${t.name}</strong> · ${unlocked.includes(t)?"Unlocked":t.unlock}<br>${t.detail}</li>`).join("")
-  $("labStatus").textContent=(tacticStorage?"Next new Elimination run: ":"For this browser session only: ")+starterLabel(tacticProgress.starter)+" · "+labLabel(tacticProgress.selected)
+  renderCareerGarage()
+  const build=tacticProgress.starter===null?garageLabel(garageBuild(garageProgress)):starterLabel(tacticProgress.starter)
+  $("labStatus").textContent=(tacticStorage&&garageStorage?"Next new Elimination run: ":"For this browser session only: ")+build+" · "+labLabel(tacticProgress.selected)
 }
 $("labPicker").onchange=()=>{
   tacticProgress=normalizeTacticProgress({...tacticProgress,selected:$("labPicker").value})
@@ -1625,6 +1813,7 @@ $("starterPicker").onchange=()=>{
 }
 function openLoadout(){
   if(!$("seed").reportValidity())return
+  readGarage()
   refreshLab()
   $("tacticsLab").showModal()
 }
@@ -1647,6 +1836,11 @@ function resumeLabel(){
     if(c)button.textContent="Resume "+(i?"Elimination":"cup")+" · "+(c.round+1)+"/10"
     button.onclick=()=>{
       season=structuredClone(c)
+      if(season.elimination&&!season.creditRun){
+        readGarage()
+        saveGarage(issueGarageRun(garageProgress))
+        season.creditRun=garageProgress.run
+      }
       $("seed").value=season.seed
       garage()
     }
@@ -1657,7 +1851,11 @@ keys.forEach((key,i)=>{
     const c=JSON.parse(localStorage.getItem(key))
     if(c && Number.isInteger(c.round)&&c.round>=0&&c.round<calendar.length&&
       c.build.length===c.round&&c.garages.length===(i?11-c.round:2)&&c.history.length===c.round&&
-      (!i||c.elimination&&c.ids.every(id=>Number.isInteger(id)&&roster[id])))saves[i]=c
+      (!i||c.elimination&&c.ids.every(id=>Number.isInteger(id)&&roster[id]))){
+      c.careerBuild=i&&c.careerBuild&&!starterKit(c.starterPart)?normalizeGarageBuild(c.careerBuild):null
+      c.creditRun=Number.isSafeInteger(c.creditRun)&&c.creditRun>0?c.creditRun:0
+      saves[i]=c
+    }
   }catch{}
 })
 resumeLabel()
@@ -1697,7 +1895,7 @@ function garage(){
   const panel=$("panel")
   panel.hidden=false
   panel.classList.add("shop")
-  const picks=offers(season.seed,season.round,seasonParts(season))
+  const picks=seasonOffers(season)
   const tacticOffers=midseasonTactics(season)
   let pendingTactic=null
   const saved=saveCup(season)
@@ -1714,7 +1912,7 @@ function garage(){
   panel.innerHTML=`${season.elimination?"ELIMINATION":"SUNSET CUP"} · ROUND ${season.round+1} / 10 · SEED ${season.seed}
     <h2>${venue().name} · ${venue().note}</h2><strong>Choose an upgrade · Current top speed ${topSpeed(seasonParts(season))} km/h</strong>
     <p>${season.elimination?(rivals.length+1)+" cars · Finish P"+rivals.length+" or better · Last place ends your run":season.round?standings():"Ten races · 5 / 3 / 1 points · A crash ends your run"}</p>
-    ${season.elimination?`<p class="equipped">Starter: ${starterLabel(season.starterPart)} · Tactics: ${labLabel(season.labTactic)}${season.runTactic?" + "+labLabel(season.runTactic):""}</p>`:""}
+    ${season.elimination?`<p class="equipped">Starter: ${season.careerBuild?garageLabel(season.careerBuild):starterLabel(season.starterPart)} · Tactics: ${labLabel(season.labTactic)}${season.runTactic?" + "+labLabel(season.runTactic):""}</p>`:""}
     ${tacticOffers.length?`<p class="draft">Choose one extra tactic for this run, or skip it.</p><div class="tactic-draft">
       ${tacticOffers.map(t=>`<button type="button" data-tactic="${t.id}" aria-pressed="false" title="${t.detail}">${t.name}</button>`).join("")}
       <button type="button" data-tactic="" aria-pressed="true">Skip</button></div><p class="draft" id="draftDetails" aria-live="polite">The tactic expires at the end of the run.</p>`:""}
@@ -1742,7 +1940,13 @@ function startSeason(elimination){
   if(!$("seed").reportValidity())return
   if(saves[Number(elimination)]&&!confirm("Replace your saved "+(elimination?"Elimination":"cup")+" run?"))return
   if(elimination)$("tacticsLab").close()
-  season=newCup(Number($("seed").value),elimination,tacticProgress.selected,tacticProgress.starter)
+  if(elimination){
+    readGarage()
+    saveGarage(issueGarageRun(garageProgress))
+  }
+  season=newCup(Number($("seed").value),elimination,tacticProgress.selected,tacticProgress.starter,
+    elimination?garageBuild(garageProgress):null)
+  if(elimination)season.creditRun=garageProgress.run
   garage()
 }
 $("garage").onclick=()=>startSeason(false)
@@ -1763,11 +1967,15 @@ function eliminationResult(panel){
     tacticProgress=progress
     saveTacticProgress()
   }
+  readGarage()
+  const {progress:paid,payout}=settleRaceCredits(garageProgress,season.creditRun,round,state.out?0:place,state.cars.length)
+  if(payout)saveGarage(paid)
   if(!lost)season=completeRound(season,state)
   saveCup(done?null:season)
   panel.innerHTML=`ELIMINATION · ROUND ${round} / 10 · SEED ${season.seed}
     <h2>${title}</h2>
     <p>${state.out?"Crash · Run over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+who(order.at(-1))}</p>
+    <p class="earned" id="raceCredits">${payout?"+ "+payout.total+" credits · "+payout.finish+" finish + "+payout.depth+" round bonus · "+garageProgress.credits+" balance"+(garageStorage?"":" (this session only)"):state.out?"No credits for a retirement.":"No new credits for this race."}</p>
     ${earned.length?`<p class="earned">Unlocked for a future run: ${earned.join(" · ")}</p>`:""}
     <div class="field">${order.map((id,i)=>`<span class="${i===order.length-1?"warn":id===0?"medium":""}">${i+1}. ${who(id)}</span>`).join("")}</div>
     <button class="primary">${done?"Main menu":"Next upgrade ▶"}</button>`
@@ -1860,7 +2068,7 @@ function tick(){
     const decision=1+state.next+[...venue().tacticalStraights].filter(i=>i<state.straights).length
     panel.innerHTML=`DECISION ${decision}/18 · ${straight?"STRAIGHT":"CORNER"} · ${traffic} · TIME FROZEN
       <h2>${title}</h2>
-      <p id="lesson">${explainGrip(straight,t)}</p>
+      <p id="lesson">${explainGrip(straight,t)}${hybridCapacity(state)?" Hybrid charge: "+state.charge+"/"+hybridCapacity(state)+".":""}</p>
       <div id="choices">${options(state).map((o,i)=>`<button class="pick ${o.system?"system":""}">[${i+1}] ${o.name}
       <small>${o.system===12?"1×/lap · ":o.system?"1× · ":""}${o.detail}</small><small class="after">${gripChange(o.grip)}</small>
       <small class="${o.risk==="Medium risk"?"medium":/^(High|Extreme)/.test(o.risk)?"warn":""}">${riskText(o)}</small></button>`).join("")}</div>`
@@ -1942,7 +2150,7 @@ function frame(now){
   draw(state,pos,visual,mode==="intro",spin,fx)
   if(mode==="race"||mode==="decision"){
     $("loadout").hidden=!season
-    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+state.build.filter(id=>partClass(id)===2).map(id=>{
+    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+(hybridCapacity(state)?"Charge "+state.charge+"/"+hybridCapacity(state)+"<br>":"")+state.build.filter(id=>partClass(id)===2).map(id=>{
       const used=id===12?state.aeroLap===currentLap(p.position)-1:state.used.includes(id)
       return parts[id][0]+(used?" · USED":id===12?" · 1×/lap":" · 1×")
     }).join("<br>")
