@@ -203,6 +203,7 @@ body:has(#intro:not([hidden])) #scene{visibility:hidden;position:absolute;inset:
 .spec-traits strong{color:var(--deep)}
 .workshop-actions{display:flex;gap:.48rem;flex-wrap:wrap;margin-top:auto}
 .workshop-tray{grid-column:1/-1;display:grid;grid-template-columns:minmax(105px,.46fr) 1fr 1fr;align-items:stretch;gap:.58rem;margin-top:.7rem;border-top:2px solid var(--red);padding-top:.58rem}
+.workshop-tray[data-part-count="3"]{grid-template-columns:minmax(85px,.46fr) repeat(3,minmax(0,1fr))}
 .workshop-tray .tray-label{display:flex;align-items:center;font:900 italic 1em/1.15 var(--title);text-transform:uppercase;color:var(--deep)}
 .workshop-tray .part-tile{min-width:0;display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:center;gap:.52rem;text-align:left;background:var(--light)}
 .part-tile svg{width:100%;height:auto;color:var(--deep)}
@@ -240,6 +241,9 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
   .workshop-blueprint .part-hotspot{font-size:.68em;padding:.35em;min-height:35px}
   .workshop-spec{grid-row:3}
   .workshop-tray{grid-row:2;grid-template-columns:1fr 1fr;margin:0}
+  .workshop-tray[data-part-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .workshop-tray[data-part-count="3"] .part-tile{grid-template-columns:minmax(0,1fr);gap:.16em}
+  .workshop-tray[data-part-count="3"] .part-tile svg{max-width:2.5em}
   .workshop-tray .tray-label{grid-column:1/-1}
   .workshop-tray .part-tile{grid-template-columns:2.5em 1fr}
   .workshop-footer #labStatus{min-width:100%}
@@ -377,6 +381,9 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
 .workshop-tray{margin:0;grid-template-columns:30% 1fr 1fr;gap:1.5%;padding-top:1cqw}
 .workshop-tray .tray-label{align-self:center;justify-content:center;color:var(--paper);font:3cqw/1.4 Pit}
 .workshop-tray .part-tile{grid-template-columns:38% auto;background:transparent;font:2.35cqw/1 Pit;padding:.2em .5em;height:7.6cqw;border-radius:.8cqw}
+.workshop-tray[data-part-count="3"]{grid-template-columns:20% repeat(3,minmax(0,1fr))}
+.workshop-tray[data-part-count="3"] .part-tile{grid-template-columns:29% minmax(0,1fr)}
+.workshop-tray[data-part-count="3"] .part-tile strong{font-size:2cqw;max-width:none}
 .workshop-tray .part-tile[aria-pressed=true]{border:.3cqw solid var(--red);box-shadow:none;background:#fff0d6;color:var(--ink)}
 .part-tile svg{height:5.8cqw}
 .part-tile:first-of-type svg{color:#4d372b}
@@ -738,6 +745,10 @@ const garageParts={
   "hybrid":{slot:"engine",name:"Hybrid engine",
     effects:["Hold Line stores charge (2 max). Overdrive consumes it for extra pull.",
       "Charge capacity rises to 3.","Charge capacity rises to 4."]},
+  "short-ratio-engine":{slot:"engine",name:"Short-Ratio Engine",
+    effects:["Torque Burst pulls hard when chasing below 175 km/h. Weaker on straights above 205 km/h.",
+      "Torque Burst lasts 0.2 s longer. Same high-speed penalty.",
+      "Torque Burst lasts 0.4 s longer. Same high-speed penalty."]},
   "stock-wheels":{slot:"wheels",name:"Stock wheels",
     effects:["Standard grip recovery.","Hold Line restores 2 grip when starting at 0–1 grip.",
       "Hold Line restores 2 grip at any grip level."]},
@@ -758,7 +769,11 @@ const garageParts={
     effects:["Standard spin recovery.","Recover 0.1 s faster after a spin.","Recover 0.2 s faster after a spin."]},
   "rival-suspension":{slot:"suspension",name:"Rival Suspension",
     effects:["A clean Cover Inside gives a faster exit. Spins take 0.3 s longer to recover.",
-      "Stronger Cover Inside exit. Same spin penalty.","Strongest Cover Inside exit. Same spin penalty."]}
+      "Stronger Cover Inside exit. Same spin penalty.","Strongest Cover Inside exit. Same spin penalty."]},
+  "compliance-suspension":{slot:"suspension",name:"Compliance Suspension",
+    effects:["Settle chassis restores 3 grip in dry corners at 0–1 grip. Slower exits from fast dry corners.",
+      "Settle chassis enters 4 km/h faster. Same fast-exit penalty.",
+      "Settle chassis enters 8 km/h faster than base. Same fast-exit penalty."]}
 }
 
 
@@ -806,7 +821,7 @@ function normalizeGarage(value        )               {
   }
   const records=garageRecord(raw.best)
   const best=Object.fromEntries(garageSlots.map(slot=>[slot,garageInt(records[slot],18)]))
-  return {owned,equipped,best}
+  return {owned,equipped,best,bestEliminationRound:garageInt(raw.bestEliminationRound,10)}
 }
 function garageBuild(p               )            {
   return Object.fromEntries(garageSlots.map(slot=>{
@@ -826,21 +841,50 @@ const achievements={
   chassis:{goal:"Use Slipstream",targets:[1,2,3]},
   suspension:{goal:"Use Cover inside",targets:[1,2,3]}
 }
+// Single Race can introduce parts. Finishing deeper in Elimination gates the
+// farm-prone upper engine/wheel tiers and provides another path to the wing.
+function achievementRoundGate(slot           ,level       ){
+  return slot==="engine"||slot==="wheels"?[0,2,4][level]??0:0
+}
+const spoilerRoundAlternatives=[3,5,7]
+
+const eliminationPartTargets={
+  "short-ratio-engine":[4,6,8],
+  "compliance-suspension":[5,7,9]
+}
+function eliminationTargets(id           )                            {
+  return Object.hasOwn(eliminationPartTargets,id)?eliminationPartTargets[id                                       ]:undefined
+}
+function countGarageChoice(counts                                   ,name       ,damp        ){
+  const events                                   ={"Hold line":"engine",Overdrive:"spoiler",Slipstream:"chassis","Cover inside":"suspension"}
+  const slot=Object.hasOwn(events,name)?events[name]:undefined
+  if(slot)counts[slot]=(counts[slot]??0)+1
+  if(damp)counts.wheels=(counts.wheels??0)+1
+}
 
 // Personal bests make replaying a checkpoint idempotent.
-function finishAchievements(p               ,counts                                   ){
+function finishAchievements(p               ,counts                                   ,eliminationRound=0){
   const best={...p.best},owned={...p.owned},earned         =[]
+  const bestEliminationRound=Math.max(p.bestEliminationRound,garageInt(eliminationRound,10))
+  const ids=Object.keys(garageParts)
+  function unlock(id           ,tier       ){
+    if(tier-1<=(owned[id]??-1))return
+    owned[id]=tier-1
+    earned.push(garageParts[id].name+(tier>1?" Lv "+(tier-1):""))
+  }
   for(const slot of garageSlots){
     best[slot]=Math.max(best[slot],garageInt(counts[slot],18))
-    const tier=achievements[slot].targets.filter(n=>best[slot]>=n).length
+    const tier=achievements[slot].targets.filter((n,level)=>
+      (best[slot]>=n && bestEliminationRound>=achievementRoundGate(slot,level))
+      || (slot==="spoiler" && bestEliminationRound>=spoilerRoundAlternatives[level] )).length
     if(!tier)continue
-    for(const id of Object.keys(garageParts)                ){
-      if(garageParts[id].slot!==slot||tier-1<=(owned[id]??-1))continue
-      owned[id]=tier-1
-      earned.push(garageParts[id].name+(tier>1?" Lv "+(tier-1):""))
-    }
+    for(const id of ids)if(garageParts[id].slot===slot&&!eliminationTargets(id))unlock(id,tier)
   }
-  return {progress:{...p,best,owned},earned}
+  for(const id of ids){
+    const tier=eliminationTargets(id)?.filter(n=>bestEliminationRound>=n).length??0
+    if(tier)unlock(id,tier)
+  }
+  return {progress:{...p,best,bestEliminationRound,owned},earned}
 }
 
 
@@ -1150,7 +1194,7 @@ function cornerGripOffset(d       ,turn                               ){
 function spinRecoveryTicks(d       ){
   const base=d.build.includes(7)?6:12
   const suspension=d.careerBuild?.suspension
-  return base+(suspension?.id==="rival-suspension"?3:-(suspension?.level??0))
+  return base+(suspension?.id==="rival-suspension"?3:suspension?.id==="stock-suspension"?-suspension.level:0)
 }
 function standardOptions(s       , id=0) {
   const {turns,limit,race}=tracks[s.track]
@@ -1245,6 +1289,22 @@ function options(s      ,id=0)         {
         list[2]={name:"Wet Exit",detail:safe+" km/h · Fast exit",speed:safe,
           exitPull:3,grip:s.grip-1,risk:"Safe"}
       }
+    }
+  }
+  if(id===0&&s.tireManagement&&s.careerBuild){
+    const {engine,suspension}=s.careerBuild
+    const speed=s.cars[0] .speed
+    // Do not hide a different legacy or in-season tactic already in slot three.
+    if(straight&&engine.id==="short-ratio-engine"&&list[2] .name==="Overdrive"&&
+      speed<175&&s.grip>=2&&situation(s,id).context==="chase"){
+      const ticks=12+engine.level*2
+      list[2]={name:"Torque Burst",detail:"Hard pull · "+ticks/10+" s · Low risk",
+        boost:5,ticks,failure:.08,grip:s.grip-1,risk:"Low risk"}
+    }else if(!straight&&suspension.id==="compliance-suspension"&&turns[s.next] .road===0&&
+      s.grip<=1&&!["Cool Entry","Wet Exit"].includes(list[2] .name)){
+      const speed=limit(s.next)-(3-suspension.level)*(scale/3)
+      list[2]={name:"Settle chassis",detail:speed+" km/h · Recover 3 grip",
+        speed,exitPull:0,grip:s.grip+3,risk:"Safe"}
     }
   }
   if(id===0&&hybridCapacity(s)){
@@ -1401,9 +1461,11 @@ function driveTick(s       ,choice        )        {
       if(wheels.id==="rain"&&turn?.road===0)extra-=.45-wheels.level*.15
     }
     if(d.careerBuild){
-      const {spoiler,chassis}=d.careerBuild
+      const {engine,spoiler,chassis,suspension}=d.careerBuild
+      if(onExit&&fastDryTurn(turn)&&suspension.id==="compliance-suspension")extra-=.30
       if(onExit&&fastDryTurn(turn)&&spoiler?.id==="stock-spoiler")extra+=spoiler.level*.22
       if(remaining>0||remaining<-270*scale){
+        if(engine.id==="short-ratio-engine"&&v>=205)extra-=.35
         if(spoiler?.id==="low-drag-wing"&&v>215)extra+=.35
         if(chassis?.id==="stock-chassis"&&v<140)extra+=chassis.level*.25
         if(chassis?.id==="draft-chassis"&&v>=175&&!s.cars.some(c=>c.position>car.position&&c.position-car.position<=75*scale))extra-=.18
@@ -2224,6 +2286,7 @@ function shockAbsorber(){
 const workshopSpecs={
   "stock-engine":["No additional trade-off.","Standard pull at base level."],
   hybrid:["Charge from Hold Line.","Extra pull only when you spend charge on Overdrive."],
+  "short-ratio-engine":["Torque Burst when chasing below 175 km/h.","Less pull on straights at 205 km/h and above."],
   "stock-wheels":["No additional trade-off.","Grip recovery improves with upgrades."],
   rain:["Ignore damp grip penalty.","Less acceleration on dry exits."],
   "stock-spoiler":["No additional trade-off.","Upgrades help on fast dry exits."],
@@ -2231,7 +2294,8 @@ const workshopSpecs={
   "stock-chassis":["No additional trade-off.","Upgrades improve low-speed straight acceleration."],
   "draft-chassis":["Stronger, longer Slipstream.","Weaker straight-line pull in clean air above 175 km/h."],
   "stock-suspension":["No additional trade-off.","Upgrades shorten spin recovery."],
-  "rival-suspension":["Faster exit after a clean Cover Inside.","+0.3 s spin recovery."]
+  "rival-suspension":["Faster exit after a clean Cover Inside.","+0.3 s spin recovery."],
+  "compliance-suspension":["Settle chassis recovers grip in dry corners.","Slower fast dry exits; recovery card enters below safe speed."]
 }
 function glyph(slot){
   return `<svg viewBox="0 ${slot==="suspension"?11:0} 64 ${slot==="suspension"?32:54}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${partGlyphs[slot]}</svg>`
@@ -2274,23 +2338,27 @@ function discover(straight,context,gap,choices){
 }
 let raceCounts={}
 function countChoice(name){
-  const slot={"Hold line":"engine",Overdrive:"spoiler",Slipstream:"chassis","Cover inside":"suspension"}[name]
-  if(slot)raceCounts[slot]=(raceCounts[slot]??0)+1
-  if(!situation(state).straight&&venue().turns[state.next].road)raceCounts.wheels=(raceCounts.wheels??0)+1
+  countGarageChoice(raceCounts,name,!situation(state).straight&&venue().turns[state.next].road<0)
 }
 function awardParts(){
   readGarage()
-  const {progress,earned}=finishAchievements(garageProgress,raceCounts)
+  const {progress,earned}=finishAchievements(garageProgress,raceCounts,season?season.round+1:0)
   saveGarage(progress)
   return earned
 }
-function achievementLabel(slot){
-  const {goal,targets}=achievements[slot],best=garageProgress.best[slot]
-  const ids=Object.keys(garageParts).filter(id=>garageParts[id].slot===slot)
-  const tier=targets.findIndex((_,i)=>ids.some(id=>(garageProgress.owned[id]??-1)<i))
-  if(tier<0)return "All upgrades unlocked"
-  const reward=tier?"Level "+tier:garageParts[ids.find(id=>garageProgress.owned[id]===undefined)].name
-  return reward+" · "+goal+" ×"+targets[tier]+" in one finished race · Best "+best
+function achievementLabel(id){
+  const level=garageProgress.owned[id]??-1
+  const slot=garageParts[id].slot
+  const {goal,targets}=achievements[slot]
+  const milestones=eliminationTargets(id)
+  const target=(milestones??targets)[level+1]
+  if(target===undefined)return "All upgrades unlocked"
+  const reward=level<0?"Unlock "+garageParts[id].name:"Level "+(level+1)
+  if(milestones)return reward+" · Finish Elimination round "+target+" · Best "+garageProgress.bestEliminationRound
+  const roundGate=achievementRoundGate(slot,level+1)
+  const extra=roundGate?" and finish Elimination round "+roundGate
+    :slot==="spoiler"?" or finish Elimination round "+spoilerRoundAlternatives[level+1]:""
+  return reward+" · "+goal+" ×"+target+" in one finished race"+extra+" · Best "+garageProgress.best[slot]
 }
 const collectionTabs=["Keywords","Situations","Decisions","Car parts"]
 function showEntries(tab){
@@ -2310,7 +2378,7 @@ function showEntries(tab){
   if(tab===3){
     for(const [id,part] of Object.entries(garageParts)){
       const level=garageProgress.owned[id]
-      card(part.name,level===undefined?achievementLabel(part.slot):part.effects[level],level===undefined?"Locked":workshopStatus(garageProgress,id),part.slot)
+      card(part.name,level===undefined?achievementLabel(id):part.effects[level],level===undefined?"Locked":workshopStatus(garageProgress,id),part.slot)
     }
   }else{
     const rows=[keywords,discoveries.situations,discoveries.decisions][tab]
@@ -2482,7 +2550,7 @@ referenceDesktop.addEventListener("change",()=>{
 function renderCareerGarage(){
   const target=$("careerParts")
   const focused=document.activeElement?.id
-  $("partCount").textContent=Object.keys(garageProgress.owned).length+" / 10 parts"
+  $("partCount").textContent=Object.keys(garageProgress.owned).length+" / "+Object.keys(garageParts).length+" parts"
   const slot=activeGarageSlot
   const catalog=Object.entries(garageParts).filter(([,p])=>p.slot===slot)
   const equipped=garageProgress.equipped[slot]
@@ -2505,14 +2573,14 @@ function renderCareerGarage(){
     </div></div>
     <section class="workshop-spec" aria-labelledby="selectedPartTitle">
       <h3 id="selectedPartTitle" class="workshop-title">${part.name}</h3>
-      <div class="spec-illustration">${glyph(slot)}</div><p><strong>${workshopStatus(garageProgress,chosen)}</strong></p>${level?`<p>${part.effects[level]}</p>`:""}
+      <div class="spec-illustration">${glyph(slot)}</div><p><strong>${workshopStatus(garageProgress,chosen)}</strong></p>${level||eliminationTargets(chosen)?`<p>${part.effects[level??0]}</p>`:""}
              <ul class="spec-traits" aria-label="Part trade-offs"><li><strong>Strength:</strong> ${workshopSpecs[chosen][0]}</li><li><strong>Trade-off:</strong> ${workshopSpecs[chosen][1]}</li></ul>
-      <p class="goal">${achievementLabel(slot)}</p>
+      <p class="goal">${achievementLabel(chosen)}</p>
       <div class="workshop-actions">
         ${level===undefined?"":`<button id="equip-${chosen}" class="primary" data-equip="${chosen}" type="button" ${equipped===chosen?"disabled":""}>${equipped===chosen?"Equipped":"Equip"}</button>`}
       </div>
     </section>
-    <div class="workshop-tray" role="group" aria-label="Compatible parts">
+    <div class="workshop-tray" data-part-count="${catalog.length}" role="group" aria-label="Compatible parts">
       <div class="tray-label">Fits ${garageSlotLabels[slot]}</div>
       ${catalog.map(([id,item])=>`<button id="preview-${id}" type="button" class="part-tile" data-part-preview="${id}" aria-pressed="${chosen===id}">
         <span class="tile-drawing">${glyph(slot)}</span><span><strong>${item.name}</strong><small>${workshopStatus(garageProgress,id)}</small></span></button>`).join("")}
