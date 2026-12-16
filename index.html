@@ -514,7 +514,7 @@ dialog::backdrop{background:#1c0c09ac}
 #raceHeader em{color:var(--red);font-style:normal}
 #raceHeader button,#panel button,#guide button,#journal button{background:transparent;color:var(--ink);font:1.55cqw/1 Pit;border:.13cqw solid var(--ink);box-shadow:none;border-radius:0;text-transform:uppercase;padding:.42em .9em;letter-spacing:.01em}
 #raceHeader button{font-size:1.5cqw;transform:skew(-10deg)}
-#raceHeader #restart,#panel .primary,#journal .primary,#guide .primary,#panel [aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--paper)}
+#raceHeader #pauseButton,#panel .primary,#journal .primary,#guide .primary,#panel [aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--paper)}
 :is(#panel,#raceHeader,#guide,#journal) button:is(:hover,:focus-visible){outline:2px solid var(--red);outline-offset:2px;box-shadow:inset 0 -.22em #a5201c66}
 #hud{top:8%;left:0;right:0;color:var(--paper);font:1.87cqw/1 Pit;text-shadow:none;letter-spacing:.025em}
 #hud span{background:var(--ink);padding:.38em 2cqw;min-width:20%;text-align:center}
@@ -631,10 +631,34 @@ body[data-apex-motion=full] #racePulse[data-kind]{animation:apex-pulse .52s ease
 #raceComic[data-kind=dive]{--comic:#ff778e}
 body[data-apex-motion=reduced] #raceComic{rotate:0deg}
 
+#raceHeader #pauseButton{width:clamp(42px,5cqw,68px);height:clamp(30px,3.8cqw,52px);font:bold clamp(28px,3.5cqw,46px)/1 Arial;padding:.18em 0 0}
+dialog.pitMenu{width:min(90vw,390px);background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-top:8px solid var(--red);box-shadow:6px 6px var(--ink);font:18px Pit;text-align:left}
+.pitMenu h2{margin:0;font:clamp(24px,6vw,32px) Grid;text-transform:uppercase;letter-spacing:-.05em}
+.pitMenu p{margin:8px 0 14px}
+.pitMenu p:empty{display:none}
+.pitMenu button{width:100%;margin-top:8px;border:2px solid var(--ink);border-radius:0;background:transparent;color:inherit;font:20px Pit;min-height:44px;padding:.45em}
+.pitMenu #resumeRace{background:var(--red);color:var(--paper)}
+.pitMenu button:is(:hover,:focus-visible){outline:2px solid var(--red);outline-offset:2px}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
-<header id="raceHeader"><div>/// PROJECT <em>APEX</em></div><div><button id="logs">Race logs</button> <button id="restart" hidden>Restart</button> <button id="sound">Sound on</button></div></header>
+<header id="raceHeader"><div>/// PROJECT <em>APEX</em></div><button id="pauseButton" hidden aria-label="Pause and open race menu" aria-haspopup="dialog">*</button></header>
+<dialog id="pauseMenu" class="pitMenu" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Race paused</h2>
+  <p id="pauseInfo"></p>
+  <button id="resumeRace" autofocus>Resume race</button>
+  <button id="pauseOptions">Options</button>
+  <button id="saveHome">Save &amp; main menu</button>
+  <button id="saveQuit">Save &amp; quit</button>
+  <p role="status" id="pauseStatus"></p>
+</dialog>
+<dialog id="resumeMenu" class="pitMenu" aria-labelledby="resumeTitle">
+  <h2 id="resumeTitle">Resume</h2>
+  <button id="resumeSingle">Single Race</button>
+  <button id="resumeSeason">Elimination</button>
+  <form method="dialog"><button>Back</button></form>
+</dialog>
 <dialog id="replaceRun" class="rp" aria-labelledby="replaceTitle" aria-describedby="replaceInfo">
   <form method="dialog">
     <div class="run-strip"><span id="replaceMode"></span><span class="race-check" aria-hidden="true"></span></div>
@@ -3358,7 +3382,7 @@ function showReport(){
   $("attempt").hidden=!attempts.length
   $("logStatus").textContent=logWarning||(folder?"Folder linked for this session. Completed attempts will be saved there.":"Up to 30 attempts stored in this browser. Export includes all attempts and rival tactics. Nothing is uploaded.")
 }
-$("logs").onclick=()=>{
+function openLogs(){
   $("attempt").replaceChildren(...attempts.map((a,i)=>new Option(
     (a.cup?(a.cup.format==="elimination"?"ELIM ":"")+"R"+a.cup.round+" · ":"")+a.circuit+" · "+a.seed+" · "+a.status+" · "+new Date(a.started).toLocaleString(),i)))
   showReport()
@@ -3384,7 +3408,7 @@ async function writeReport(rows){
 }
 function folderError(){
   folder=null
-  $("logs").textContent="Logs · save failed"
+  $("programLogs").textContent="Logs · save failed"
   $("logStatus").textContent="Folder unavailable. Use Export JSON."
 }
 $("syncLog").hidden=!window.showDirectoryPicker
@@ -3392,7 +3416,7 @@ $("syncLog").onclick=async()=>{
   try{
     folder=await window.showDirectoryPicker({mode:"readwrite"})
     if(attempts.length)await writeReport(attempts)
-    $("logs").textContent="Race logs"
+    $("programLogs").textContent="Race logs"
     showReport()
   }catch(e){if(e.name!=="AbortError")folderError()}
 }
@@ -3878,14 +3902,9 @@ function initAudio(){
 function updateOptionState(patch){
   setPreferences(patch)
   sound=preferences.sound
-  $("sound").textContent=sound?"Sound on":"Sound off"
   if(preferences.reduce)cameraKick?.cancel()
   setAudioLevels()
   syncAudio()
-}
-$("sound").onclick=()=>{
-  updateOptionState({sound:!sound})
-  if(sound){initAudio();audio?.feedback("change")}
 }
 const referenceDesktop=matchMedia("(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3)")
 const optionsDialog=$("programOptions")
@@ -4045,9 +4064,9 @@ optionsDialog.querySelectorAll("[data-settings-target]").forEach(button=>button.
   section.scrollIntoView({block:"nearest"})
   section.focus({preventScroll:true})
 })
-$("programLogs").onclick=()=>$("logs").click()
+$("programLogs").onclick=openLogs
 $("programGuide").onclick=()=>$("grip").click()
-$("optionsLogs").onclick=()=>{optionsDialog.close();$("logs").click()}
+$("optionsLogs").onclick=()=>{optionsDialog.close();openLogs()}
 $("optionsGuide").onclick=()=>{optionsDialog.close();$("grip").click()}
 function desktopQuit(){
   $("programNotice").textContent="Close this browser tab to quit."
@@ -4055,7 +4074,6 @@ function desktopQuit(){
 }
 $("programQuit").onclick=desktopQuit
 applyPreferences()
-$("sound").textContent=sound?"Sound on":"Sound off"
 function shuffle(){
   const value=crypto.getRandomValues(new Uint32Array(1))[0]%1000000
   $("seed").value=String(value===Number($("seed").value)?(value+1)%1000000:value)
@@ -4066,7 +4084,7 @@ $("shuffle").onclick=shuffle
 document.addEventListener("click",event=>{
   if(!event.isTrusted)return
   const button=event.target.closest?.("button")
-  if(!button||button.disabled||button.classList.contains("pick")||button.id==="sound")return
+  if(!button||button.disabled||button.classList.contains("pick"))return
   initAudio()
   const back=button.matches("#singleBack,#leave,#closeLog,form[method=dialog] button:not([value=replace])")
   const install=button.matches("[data-equip],#panel .parts button")
@@ -4274,10 +4292,88 @@ function saveRun(run){
     return true
   }catch{return false}
 }
+
+const pauseMenu=$("pauseMenu"), resumeMenu=$("resumeMenu")
+const raceKey=elim=>elim?"apex.paused.elimination.v1":"apex.paused.single.v1"
+function readRaceSave(elim){
+  try{
+    const data=JSON.parse(localStorage.getItem(raceKey(elim)))
+    if(data?.log?.id&&tracks[data.state?.track]&&data.state.cars?.length&&
+      !!data.season===elim&&["grid","race","decision"].includes(data.mode)&&
+      (!elim||(checkpoint&&checkpoint.seed===data.season.seed&&checkpoint.round===data.season.round)))return data
+  }catch{}
+  return null
+}
+function clearRaceSave(elim){
+  try{localStorage.removeItem(raceKey(elim))}catch{}
+}
+$("pauseButton").onclick=()=>{
+  $("pauseInfo").textContent=venue().name+" - Seed "+state.seed
+  $("pauseStatus").textContent=""
+  pauseMenu.showModal()
+  syncAudio()
+}
+pauseMenu.onclose=()=>{last=performance.now();syncAudio()}
+$("resumeRace").onclick=()=>pauseMenu.close()
+$("pauseOptions").onclick=()=>$("optionsButton").click()
+function leaveRace(quit){
+  try{
+    if(season&&(!checkpoint||!saveRun(checkpoint)))throw Error("Missing round checkpoint")
+    localStorage.setItem(raceKey(!!season),JSON.stringify({
+      state,season,mode,elapsed,gridTime,lightsOutTime,previousCars,log:currentLog,
+      track:$("track").value,seed:$("seed").value
+    }))
+  }catch{
+    $("pauseStatus").textContent="Could not save. Check browser storage and try again. Your race is still paused."
+    return
+  }
+  saveAttempt()
+  currentLog=null
+  pauseMenu.close()
+  home()
+  if(quit){
+    window.close()
+    $("programNotice").textContent="Race saved. You can close this tab."
+    $("programNotice").hidden=false
+  }
+}
+$("saveHome").onclick=()=>leaveRace(false)
+$("saveQuit").onclick=()=>leaveRace(true)
+function restoreRace(data){
+  if(!data)return
+  initAudio()
+  state=data.state
+  season=data.season
+  mode=data.mode
+  elapsed=data.elapsed
+  gridTime=data.gridTime
+  lightsOutTime=data.lightsOutTime
+  previousCars=data.previousCars
+  currentLog=data.log
+  $("track").value=data.track
+  $("seed").value=data.seed
+  attempts=[currentLog,...attempts.filter(a=>a.id!==currentLog.id)]
+  prepareRaceView()
+  if(mode==="grid")advanceRaceGrid(0)
+  else if(lightsOutTime>0){startLamps.hidden=false;lampStage(0,"Lights out")}
+  if(mode==="decision")showDecision()
+  last=performance.now()
+  syncAudio()
+}
 function resumeLabel(){
-  $("programResume").disabled=!checkpoint
+  $("programResume").disabled=!checkpoint&&!readRaceSave(false)
 }
 $("programResume").onclick=()=>{
+  const single=readRaceSave(false)
+  if(single&&checkpoint)return resumeMenu.showModal()
+  if(single)return restoreRace(single)
+  resumeElimination()
+}
+$("resumeSingle").onclick=()=>{resumeMenu.close();restoreRace(readRaceSave(false))}
+$("resumeSeason").onclick=()=>{resumeMenu.close();resumeElimination()}
+function resumeElimination(){
+  const saved=readRaceSave(true)
+  if(saved)return restoreRace(saved)
   if(!checkpoint)return
   season=structuredClone(checkpoint)
   garage()
@@ -4315,7 +4411,7 @@ function home(){
   previewTrack()
   showGrip()
   $("panel").classList.remove("shop")
-  for(const id of ["panel","restart","hud","radio","cue","loadout"])$(id).hidden=true
+  for(const id of ["panel","pauseButton","hud","radio","cue","loadout"])$(id).hidden=true
   $("intro").hidden=false
   $("programNotice").hidden=true
   $("toast").textContent=""
@@ -4326,7 +4422,7 @@ function garage(){
   syncAudio()
   state=start(season.seed,[],eliminationCircuit(season))
   previousCars=state.cars
-  for(const id of ["intro","restart","hud","radio","cue","loadout","grip"])$(id).hidden=true
+  for(const id of ["intro","pauseButton","hud","radio","cue","loadout","grip"])$(id).hidden=true
   $("toast").textContent=""
   const panel=$("panel")
   panel.hidden=false
@@ -4379,6 +4475,7 @@ function startSeason(){
   prompt.showModal()
 }
 function createSeason(){
+  clearRaceSave(true)
   $("tacticsLab").close()
   readGarage()
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000
@@ -4402,32 +4499,34 @@ function eliminationResult(panel,order){
     <button class="primary">${done?"Main menu":"Next upgrade ▶"}</button>`
   panel.querySelector("button").onclick=()=>done?home():garage()
   panel.hidden=false
-  $("restart").hidden=$("loadout").hidden=true
+  $("loadout").hidden=true
 }
 function begin(){
   if(!season&&!$("seed").reportValidity())return
-  if(["grid","race","decision"].includes(mode))endAttempt("restarted")
   initAudio()
   state=season?eliminationRace(season):start(Number($("seed").value),[],Number($("track").value))
   state.encounters={...encounters}
   startAttempt()
-  $("restart").textContent="Restart · "+state.seed
   previousCars=state.cars
-  crashMs=elapsed=roadFlow=0
+  elapsed=0
   mode="grid"
+  prepareRaceView()
+  showGrid()
+  audio?.feedback("grid",.075)
+  if(!tutorial.intro)openIntroTutorial()
+}
+function prepareRaceView(){
+  crashMs=roadFlow=0
   confirmedPlace=observedPlace=rank(state)
   rivalPasses.reset(state.cars)
   playerPasses.reset(state.cars)
   placeSince=0
   rankEventTick=-50
   resetRaceFeedback()
-  showGrid()
   syncAudio()
-  audio?.feedback("grid",.075)
   showGrip()
   $("intro").hidden=$("panel").hidden=true
-  $("restart").hidden=$("hud").hidden=false
-  if(!tutorial.intro)openIntroTutorial()
+  $("pauseButton").hidden=$("hud").hidden=false
 }
 function setupSingle(){
   raceSetup.showModal()
@@ -4441,7 +4540,7 @@ $("singleForm").onsubmit=event=>{
   raceSetup.close()
   begin()
 }
-$("restart").onclick=begin
+
 function select(i){
   if(mode!=="decision"||tutorialDialog.open)return
   const tactic=options(state)[i]
@@ -4477,6 +4576,24 @@ function raceTime(tick){
 function currentLap(position){
   return Math.min(laps,1+Math.floor(position/(scale*venue().lapLength)))
 }
+function showDecision(){
+  const panel=$("panel")
+  const {straight,context,gap}=situation(state)
+  const t=venue().turns[state.next]
+  const choices=options(state)
+  discover(straight,context,gap,choices)
+  const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
+    context==="chase"?"Chasing":"Defending"
+  const title=straight?venue().straights[state.straights%4]:t.name
+  panel.innerHTML=`<h2>${title} - ${traffic}</h2>
+    <p id="lesson">${decisionConditions(straight,t)}${hybridCapacity(state)?" · Charge "+state.charge+"/"+hybridCapacity(state):""}</p>
+    <div id="choices">${choices.map((o,i)=>`<button class="pick ${o.scenario?"scenario":o.component?"component":o.system?"system":""}">${decisionBadge(o,i)}${o.scenario?`<small>${o.scenario}</small>`:""}<kbd>${"1234567890QW"[i]}</kbd> ${o.name}
+    <small>${o.system===12?"1×/lap · ":o.system?"1× · ":""}${distancesInText(o.detail)}</small><small class="after">${gripChange(o.grip)}</small>
+    <small class="${o.risk==="Medium risk"?"medium":/^(High|Extreme)/.test(o.risk)?"warn":""}">${riskText(o)}</small></button>`).join("")}</div>`
+  panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
+  panel.hidden=false
+  maybeShowSituationTip(straight,context,gap,choices)
+}
 function tick(){
   const lastGrip=state.grip, recovering=state.recovery
   previousCars=state.cars
@@ -4486,12 +4603,15 @@ function tick(){
   if(state.out&&mode==="race"){
     clearRaceComic()
     mode="crash"
+    $("pauseButton").hidden=true
     audio?.feedback("spin")
     pulseRace("warn","Lost control",4)
     return
   }
   if(state.out||p.phase==="finished"){
     mode="end"
+    if(readRaceSave(!!season)?.log.id===currentLog?.id)clearRaceSave(!!season)
+    $("pauseButton").hidden=true
     const place=rank(state), cut=!!season&&place===state.cars.length
     const cue=state.out||cut?"out":place===1&&(!season||season.round===calendar.length-1)?"win":"finish"
     panel.dataset.result=cue
@@ -4505,7 +4625,8 @@ function tick(){
     else {
       panel.innerHTML=`${venue().name} · SEED ${state.seed}<h2>${state.out?"Lost control":rank(state)===1?"Victory":"Finished P"+rank(state)}</h2>
         <p>${state.out?"Lost grip on lap "+currentLap(p.position)+". Try a slower entry.":laps+" laps · "+raceTime(p.tick)+" race time"}</p>
-        <button class="primary">Replay seed ↻</button> <button id="change">Change seed</button>`
+        <button class="primary">Replay seed ↻</button> <button id="change">Change seed</button> <button id="resultHome">Main menu</button>`
+      $("resultHome").onclick=home
       panel.querySelector("button").onclick=begin
       $("change").onclick=()=>{home();shuffle();setupSingle()}
       panel.hidden=false
@@ -4521,24 +4642,7 @@ function tick(){
     syncAudio()
     audio?.feedback("prompt")
     pulseRace("prompt")
-    const {straight,context,gap}=situation(state)
-    const t=venue().turns[state.next]
-    const choices=options(state)
-    discover(straight,context,gap,choices)
-    const gapLabel=distanceMeters(nearestRaceGap(state.cars)/scale)
-    const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
-      context==="chase"?"Chase · "+gapLabel+" ahead":"Defend · "+gapLabel+" behind"
-    const title=straight?venue().straights[state.straights%4]:t.name
-    const decision=1+state.next+[...venue().tacticalStraights].filter(i=>i<state.straights).length
-    panel.innerHTML=`DECISION ${decision}/18 · ${straight?"STRAIGHT":"CORNER"} · ${traffic} · TIME FROZEN
-      <h2>${title}</h2>
-      <p id="lesson">${decisionConditions(straight,t)}${hybridCapacity(state)?" · Charge "+state.charge+"/"+hybridCapacity(state):""}</p>
-      <div id="choices">${choices.map((o,i)=>`<button class="pick ${o.scenario?"scenario":o.component?"component":o.system?"system":""}">${decisionBadge(o,i)}${o.scenario?`<small>${o.scenario}</small>`:""}<kbd>${"1234567890QW"[i]}</kbd> ${o.name}
-      <small>${o.system===12?"1×/lap · ":o.system?"1× · ":""}${distancesInText(o.detail)}</small><small class="after">${gripChange(o.grip)}</small>
-      <small class="${o.risk==="Medium risk"?"medium":/^(High|Extreme)/.test(o.risk)?"warn":""}">${riskText(o)}</small></button>`).join("")}</div>`
-    panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
-    panel.hidden=false
-    maybeShowSituationTip(straight,context,gap,choices)
+    showDecision()
   }else if(mode==="race"){
     const playerPass=playerPasses.observe(state.cars)
     const rivalPass=rivalPasses.observe(state.cars)
@@ -4575,7 +4679,8 @@ function resetRacePulseOnFinish(){
   $("toast").textContent=""
 }
 addEventListener("keydown",e=>{
-  if(tutorialDialog.open||$("replaceRun").open||$("collection").open||e.repeat||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open||raceSetup.open)return
+  if(pauseMenu.open||resumeMenu.open||tutorialDialog.open||$("replaceRun").open||$("collection").open||e.repeat||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open||raceSetup.open)return
+  if(e.key==="Escape"&&!$("pauseButton").hidden){e.preventDefault();$("pauseButton").click();return}
   const target=e.target
   if(target instanceof HTMLElement&&target.closest("input,select,textarea,[contenteditable=true]"))return
   if(mode==="decision"&&/^[0-9qw]$/i.test(e.key))select("1234567890QW".indexOf(e.key.toUpperCase()))
@@ -4632,7 +4737,7 @@ function radioUpdate(p){
 function frame(now){
   const dt=Math.min(100,now-last)
   last=now
-  if(mode==="intro"||(tutorialDialog.open&&mode!=="grid")||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open)return requestAnimationFrame(frame)
+  if(pauseMenu.open||mode==="intro"||(tutorialDialog.open&&mode!=="grid")||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open)return requestAnimationFrame(frame)
   if(mode==="grid"&&!tutorialDialog.open&&!document.hidden){
     advanceRaceGrid(dt)
   }else if(mode==="race"&&!document.hidden){
