@@ -2148,14 +2148,26 @@ const rivalModels=[
   {kind:"coupe",half:36,body:[-36,-7,-36,-15,-28,-19,-13,-27,13,-27,28,-19,36,-15,36,-7],
     glass:[-23,-19,-12,-25,12,-25,23,-19]}
 ]
-function rival(x,y,k,id,front=false){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.scale(k,k)
-  const identity=state.rivals[id-1].identity
-  const paint=liveries[identity]
-  const model=rivalModels[identity%rivalModels.length],half=model.half
-  box(-half-3,-4,(half+3)*2,6,"#211733")
+// Read the actual simulation outcome, not the move chosen. Progress tracks
+// race ticks, including the fractional tick used for rival interpolation.
+function rivalTractionPose(s,id,blend,reduced){
+  const d=s.rivals[id-1], car=s.cars[id]
+  const spin=d.recovery>0
+  if(!spin&&(d.message!=="Lost traction"||d.until<=car.tick))return null
+  const side=d.identity%2?1:-1
+  const direction=spin?(tracks[s.track].turns[d.next-1]?.direction??side):side
+  const duration=spin?spinRecoveryTicks(d):10
+  const age=spin?duration-d.recovery+blend:car.tick-1+blend-(d.until-18)
+  if(age<0||(!spin&&age>=duration))return null
+  const t=Math.max(0,Math.min(1,age/duration))
+  const yaw=spin?
+    direction*2*Math.PI*t*t*(3-2*t):
+    direction*.58*Math.sin(t*3*Math.PI)*(1-t)**1.2
+  return {spin,direction,yaw:reduced?0:yaw,signal:reduced,
+    haze:reduced?0:(spin ? .78 : .45)*Math.sin(Math.PI*t)*(1-t*.46)}
+}
+function rivalBody(model,paint,front,braking){
+  const half=model.half
   for(const a of [-half+2,half-12])box(a,-13,10,14,"#120e24")
   poly(paint,...model.body)
   poly("#382649",...model.glass)
@@ -2176,10 +2188,8 @@ function rival(x,y,k,id,front=false){
         box(d===1?10:-26,-9,16,2,"#61566d")
       }
     }
-    ctx.restore()
     return
   }
-  const braking=mode==="race"&&state.cars[id].speed<previousCars[id].speed
   const tail=braking?"#ff372d":"#a51f42"
   if(braking)box(-half-1,-19,2*half+2,10,"#ff281e55")
   if(model.kind==="touring"){
@@ -2214,6 +2224,78 @@ function rival(x,y,k,id,front=false){
   }
   box(-7,-12,14,5,"#ffd899")
   box(-half+1,-6,half*2-2,2,paint)
+}
+function rivalProfile(model,paint,direction,amount,braking){
+  const {kind,half}=model
+  const length=half+11, roof=kind==="hatch"?-38:kind==="touring"?-32:-27
+  ctx.save()
+  ctx.scale(direction*amount,1)
+  poly(paint,-length,-9,-length,-18,-21,-21,-12,roof,13,roof,25,-20,length,-17,length,-9)
+  poly("#382649",-20,-21,-10,roof+3,11,roof+3,22,-21)
+  box(-2,roof+4,3,-roof-23,"#241b32")
+  box(-length,-11,length*2,4,"#211833")
+  for(const x of [-length+8,length-18]){
+    box(x,-12,10,13,"#120e24")
+    box(x+3,-9,4,5,"#766984")
+  }
+  box(-length,-18,6,4,braking?"#ff6243":"#d44354")
+  box(length-6,-17,6,4,"#fff9ce")
+  ctx.restore()
+}
+function rivalHaze(model,pose){
+  if(!pose?.haze)return
+  ctx.save()
+  ctx.globalAlpha=pose.haze
+  for(const side of [-1,1]){
+    const x=side*model.half+pose.direction*4
+    box(x-10,-9,19,7,"#93878d")
+    box(x-13,-13,15,7,"#d1c5bb")
+    box(x-8,-16,11,7,"#eedac7")
+  }
+  ctx.restore()
+}
+function rivalGripSignal(spin,half){
+  const x=half-10
+  box(x-7,-25,14,12,"#211733")
+  if(spin){
+    poly("#ff916b",x,-24,x+6,-19,x,-14,x-6,-19)
+    box(x-1,-22,2,4,"#211733")
+  }else{
+    for(const d of [-3,2])poly("#ffdc87",x+d-3,-16,x+d+1,-23,x+d+4,-23,x+d,-16)
+  }
+}
+function rival(x,y,k,id,front=false,pose=null){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(k,k)
+  const identity=state.rivals[id-1].identity
+  const paint=liveries[identity]
+  const model=rivalModels[identity%rivalModels.length],half=model.half
+  const braking=mode==="race"&&state.cars[id].speed<previousCars[id].speed
+  box(-half-3,-4,(half+3)*2,6,"#211733")
+  rivalHaze(model,pose)
+  if(!pose||pose.signal){
+    rivalBody(model,paint,front,braking)
+    if(pose?.signal)rivalGripSignal(pose.spin,half)
+  }else{
+    const yaw=front?-pose.yaw:pose.yaw
+    const facing=Math.cos(yaw), flank=Math.sin(yaw)
+    const faceWidth=Math.abs(facing), sideWidth=Math.abs(flank)
+    const sideAlpha=pose.spin?Math.max(0,Math.min(1,(sideWidth-.25)/.49)):0
+    if(faceWidth>.07&&sideAlpha<1){
+      ctx.save()
+      ctx.globalAlpha=1-sideAlpha
+      ctx.transform(faceWidth,0,flank*.46,1,-flank*8,0)
+      rivalBody(model,paint,facing<0?!front:front,braking)
+      ctx.restore()
+    }
+    if(sideAlpha>0){
+      ctx.save()
+      ctx.globalAlpha=sideAlpha
+      rivalProfile(model,paint,Math.sign(flank),sideWidth,braking)
+      ctx.restore()
+    }
+  }
   ctx.restore()
 }
 function palm(x,y,k,side){
@@ -2635,7 +2717,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   const blend=mode==="race"?elapsed/100:1
   const ahead=s.cars.map((c,id)=>{
     const before=previousCars[id].position
-    return {id,gap:(before+(c.position-before)*blend)/scale-pos}
+    return {id,gap:(before+(c.position-before)*blend)/scale-pos,
+      pose:id&&!preview?rivalTractionPose(s,id,blend,reduced):null}
   }).slice(1).sort((a,b)=>b.gap-a.gap)
   if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
   else {
@@ -2671,7 +2754,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
       else if(marker/spacing%3===0)palm(x+d*48*f,y,2.3*f,d)
     }
   }
-  for(const {id,gap} of ahead){
+  for(const {id,gap,pose} of ahead){
     if(gap < -15)continue
     const f=depth/(depth+Math.max(0,gap)+14)
     const near=clamp((44-gap)/59)
@@ -2680,7 +2763,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     const offset=t?t.direction*drivingLine(r.message,pos+gap-t.start)*.52:0
     const lane=(s.cars.length>3?86+Math.floor(r.identity/2)%3*92:137)*f+520*sweep
     const shift=offset*f*(1-sweep)
-    rival(center(f)+shift+laneSide(id)*lane,horizon+height*f+12*sweep,2.6*f+1.6*sweep,id)
+    rival(center(f)+shift+laneSide(id)*lane,horizon+height*f+12*sweep,2.6*f+1.6*sweep,id,false,pose)
   }
   }
   if(s.track===1){
@@ -2716,9 +2799,9 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     ctx.clip()
     poly("#664037",222,240,248,225,259,225,286,240)
     ctx.setTransform(1,0,0,1,0,Math.abs(shake*Math.sin(spin*115)))
-    for(const {gap,id} of ahead)if(gap<0 && laneSide(id)===d){
+    for(const {gap,id,pose} of ahead)if(gap<0 && laneSide(id)===d){
       const drift=clamp(1+gap/38)
-      rival(320+d*(254+65*drift*drift),238,.8/(1-gap/100),id,true)
+      rival(320+d*(254+65*drift*drift),238,.8/(1-gap/100),id,true,pose)
       break
     }
     ctx.restore()
