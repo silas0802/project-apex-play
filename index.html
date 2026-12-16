@@ -960,8 +960,8 @@ const scenarios=[
   {title:"Double Apex",move:"Link the Apexes",hint:"Two successive bends turn the same way",target:9,pull:3,cost:1,kind:"corner"},
   {title:"Chicane",move:"Sacrifice the First",hint:"Opposite turns less than 1,200 fields apart",target:10,pull:4,cost:0,kind:"corner"},
   {title:"Hairpin",move:"Square the Corner",hint:"A sharpness-eight bend",target:8,pull:5,cost:0,kind:"corner"},
-  {title:"Blind Crest",move:"Settle the Car",hint:"Summit Bend on Pine Pass",target:16,pull:1,cost:-2,kind:"corner"},
-  {title:"High Curbs",move:"Hop the Curb",hint:"Canyon Cut or Marina",target:22,pull:5,cost:1,kind:"corner"},
+  {title:"Blind Crest",move:"Settle the Car",hint:"Summit Bend, Shelf Turn or Arcade Bend",target:16,pull:1,cost:-2,kind:"corner"},
+  {title:"High Curbs",move:"Hop the Curb",hint:"Raised curbs in third corners outside technical venues",target:22,pull:5,cost:1,kind:"corner"},
   {title:"Drying Line",move:"Take the Dry Line",hint:"A damp bend on the last lap",target:6,pull:2,cost:-1,kind:"corner"},
   {title:"Standing Water",move:"Straighten Through",hint:"A damp bend on the first lap",target:7,pull:1,cost:-1,kind:"corner"},
   {title:"Rival Spins",move:"Shoot the Gap",hint:"A rival spun nearby since your last decision",target:4,pull:6,cost:1,kind:"both"},
@@ -973,6 +973,7 @@ const scenarios=[
 
 
 
+const crestCircuits=new Set([1,5,8])
 function matchingScenarios(e          ){
   const ahead=e.traffic.filter(r=>r.gap>0).sort((a,b)=>a.gap-b.gap)
   const rear=e.traffic.filter(r=>r.gap<=0)
@@ -993,8 +994,8 @@ function matchingScenarios(e          ){
     "Double Apex":e.sameDirection,
     "Chicane":e.reversal,
     "Hairpin":e.sharp===8,
-    "Blind Crest":e.track===1&&e.index%4===3,
-    "High Curbs":e.track!==1&&e.index%4===2,
+    "Blind Crest":crestCircuits.has(e.track)&&e.index%4===3,
+    "High Curbs":!crestCircuits.has(e.track)&&e.index%4===2,
     "Drying Line":e.road<0&&e.index>=8,
     "Standing Water":e.road<0&&e.index<4,
     "Rival Spins":!!e.nearbySpin||e.traffic.some(r=>r.spinning&&Math.abs(r.gap)<=110),
@@ -1071,7 +1072,49 @@ const layouts = [
     {name:"East Pier",start:2590,sharpness:3,road:0,direction:1},
     {name:"Marina",start:4210,sharpness:5,road:0,direction:-1},
     {name:"Tunnel Exit",start:5110,sharpness:3,road:0,direction:-1}
-  ],straights:["Harbor Drive","Neon Mile","Grand Avenue","Bay sprint"]}
+  ],straights:["Harbor Drive","Neon Mile","Grand Avenue","Bay sprint"]},
+  {name:"Breakwater", length:5530, note:"Mixed grip · Coastal sweepers", bends:[
+    {name:"Lighthouse Approach",start:870,sharpness:5,road:0,direction:-1},
+    {name:"Sea Wall",start:2110,sharpness:3,road:-1,direction:1},
+    {name:"Tide Gate",start:3370,sharpness:8,road:-1,direction:1},
+    {name:"Glass Cove",start:4500,sharpness:6,road:0,direction:-1}
+  ],straights:["Beacon Straight","Breakwater Run","Clifftop Road","Cove sprint"]},
+  {name:"Freight Docks", length:6090, note:"Dry · Long dockside pulls", bends:[
+    {name:"Crane Row",start:1170,sharpness:3,road:0,direction:-1},
+    {name:"Container Cut",start:2540,sharpness:5,road:0,direction:1},
+    {name:"Dry Dock",start:4260,sharpness:4,road:0,direction:1},
+    {name:"Pier Head",start:5140,sharpness:3,road:0,direction:-1}
+  ],straights:["Freight Straight","Quay Road","Loading Lane","Dock sprint"]},
+  {name:"Glacier Switchback", length:5080, note:"Damp · Tight alpine hairpins", bends:[
+    {name:"Snow Gate",start:750,sharpness:8,road:-1,direction:1},
+    {name:"Meltwater",start:1810,sharpness:7,road:-1,direction:-1},
+    {name:"High Col",start:2810,sharpness:8,road:-1,direction:1},
+    {name:"Shelf Turn",start:4130,sharpness:6,road:-1,direction:-1}
+  ],straights:["Chalet Road","Icefall Straight","Glacier Shelf","Summit sprint"]},
+  {name:"Meridian Airfield", length:6130, note:"Dry · Runway and perimeter road", bends:[
+    {name:"Radar Loop",start:1300,sharpness:5,road:0,direction:1},
+    {name:"Hangar Gate",start:2580,sharpness:3,road:0,direction:-1},
+    {name:"Tower Bend",start:4170,sharpness:4,road:0,direction:-1},
+    {name:"Runway Return",start:5160,sharpness:3,road:0,direction:1}
+  ],straights:["Runway 04","Hangar Road","Runway 22","Perimeter sprint"]},
+  {name:"Orchard Ring", length:5500, note:"Mixed grip · Rolling farm roads", bends:[
+    {name:"Mill Turn",start:820,sharpness:3,road:-1,direction:1},
+    {name:"Apple Cut",start:2060,sharpness:6,road:0,direction:-1},
+    {name:"Silo Hook",start:3440,sharpness:8,road:0,direction:-1},
+    {name:"Rain Furrow",start:4550,sharpness:5,road:-1,direction:1}
+  ],straights:["Mill Road","Cider Straight","Harvest Way","Orchard sprint"]},
+  {name:"Old Quarter", length:5130, note:"Damp · Close city corners", bends:[
+    {name:"Market Gate",start:690,sharpness:8,road:-1,direction:-1},
+    {name:"Clocktower",start:1720,sharpness:6,road:-1,direction:1},
+    {name:"Canal Lock",start:2920,sharpness:7,road:-1,direction:-1},
+    {name:"Arcade Bend",start:4140,sharpness:8,road:-1,direction:1}
+  ],straights:["Market Street","The Arcade","Lock Road","Square sprint"]},
+  {name:"Caldera Ridge", length:6100, note:"Dry · Fast exposed ridge", bends:[
+    {name:"Obsidian Gate",start:1240,sharpness:4,road:0,direction:-1},
+    {name:"Fumarole",start:2640,sharpness:3,road:0,direction:1},
+    {name:"Basalt Rim",start:4200,sharpness:5,road:0,direction:-1},
+    {name:"Cinder Run",start:5130,sharpness:3,road:0,direction:1}
+  ],straights:["Ash Road","The Rim","Basalt Straight","Cinder sprint"]}
 ]
 // Twelve integer simulation steps per displayed field give 1 km/h resolution.
 const scale = 12
@@ -1168,7 +1211,18 @@ const topSpeed=(build         ,career                  )=>{
   const gain=(wing?.id==="low-drag-wing"?9:0)+(career?.engine.id==="high-rev"?12:0)
   return Math.min(ceiling,stockSpeed+(build.includes(15)?25:0)+(build.includes(16)?15:0)+gain)
 }
-const calendar=[0,1,2,0,2,1,2,0,1,2]
+const legacyCalendar=[0,1,2,0,2,1,2,0,1,2]
+// Existing circuit IDs are stable. New venues keep the original progression's
+// mixed/technical/dry groups without reusing a venue during a new season.
+const calendar=[0,1,2,3,4,5,6,7,8,9]
+const calendarVersion=2
+function eliminationCircuit(cup                                       ) {
+  if(cup.calendarVersion!==undefined&&cup.calendarVersion!==calendarVersion)
+    throw new RangeError("Unknown Elimination calendar")
+  const id=(cup.calendarVersion===calendarVersion?calendar:legacyCalendar)[cup.round]
+  if(id===undefined)throw new RangeError("Invalid Elimination round")
+  return id
+}
 const opponents=[
   {name:"Jax Vega",style:"Overtaker",priority:[6,10,16,1,14,19,2,15,0,12,17,8,4,5,7,9,13,3,11,18]},
   {name:"Mira Vale",style:"Defender",priority:[4,13,5,18,9,3,16,11,7,17,2,12,1,10,15,0,8,6,14,19]}
@@ -1223,11 +1277,13 @@ function cleanRunTactic(value        )               {
 }
 function newElimination(seed       ,careerBuild                 =null){
   const field=roster
-  return {seed,elimination:true,ladder:true,credited:{}              ,
+  return {seed,elimination:true,ladder:true,calendarVersion,credited:{}              ,
     careerBuild:careerBuild?normalizeGarageBuild(careerBuild):null,
     runTactic:null                  ,ids:field.map((_,i)=>i),round:0,build:[]            ,history:[]              ,
     garages:field.map(()=>[]            )}
 }
+
+
 
 function seasonParts(cup               , build=cup.build){
   const starter=cup.elimination?legacyKit(cup.starterPart):undefined
@@ -1264,7 +1320,7 @@ function eliminationPace(identity       ,round       ){
 }
 function eliminationRace(cup               ){
   const seed=(cup.seed+cup.round*7919)%1000000
-  const grid=start(seed,seasonParts(cup),calendar[cup.round] ,cup.seed+cup.round)
+  const grid=start(seed,seasonParts(cup),eliminationCircuit(cup),cup.seed+cup.round)
   grid.tireManagement=cup.elimination
   grid.credited=cup.credited??{}
   grid.ladder=cup.elimination&&cup.ladder===true
@@ -2161,6 +2217,10 @@ function rival(x,y,k,id,front=false){
   ctx.restore()
 }
 function palm(x,y,k,side){
+  if(state.track>=3){
+    tracksideLandmark(state.track,x,y,k,side)
+    return
+  }
   if(state.track===1){
     ctx.save()
     ctx.translate(x,y)
@@ -2205,12 +2265,134 @@ function palm(x,y,k,side){
 const scenery=[
   {sky:["#ffdbab","#ffe5bf","#ffbc78","#fe7746","#ffe29b"],hills:["#f56c42","#bc4034","#70272a"],edge:["#a44135","#bc5840"],road:["#52403e","#584440"],curb:["#ca231b","#ffe3b6"]},
   {sky:["#152638","#3d6575","#749496","#b9c9b9","#e0e5c5"],hills:["#789595","#416a6d","#21464b"],edge:["#386251","#426d59"],road:["#374856","#3b4e5e"],curb:["#167877","#eef7ca"]},
-  {sky:["#080824","#171149","#361d77","#8d389d","#ff7396"],hills:["#512169","#331c5e","#181138"],edge:["#211742","#34205b"],road:["#1a1935","#1f1d40"],curb:["#ff3eae","#3eeaff"]}
+  {sky:["#080824","#171149","#361d77","#8d389d","#ff7396"],hills:["#512169","#331c5e","#181138"],edge:["#211742","#34205b"],road:["#1a1935","#1f1d40"],curb:["#ff3eae","#3eeaff"]},
+  {sky:["#16385d","#3b7498","#7bb7c2","#d1e6db","#fff2ba"],hills:["#487594","#337e95","#286682"],edge:["#40666a","#54797b"],road:["#3e4c57","#46535c"],curb:["#e47b42","#f9e6c1"]},
+  {sky:["#131a2d","#35405b","#75494e","#d1724b","#ffd995"],hills:["#704952","#513743","#372d3b"],edge:["#4a4442","#575049"],road:["#383940","#414148"],curb:["#f19d38","#f6e5bb"]},
+  {sky:["#152638","#3d5673","#7194b0","#c1dae0","#eff4ec"],hills:["#a8c4d5","#718fa6","#476d86"],edge:["#acced0","#96babc"],road:["#374857","#435463"],curb:["#17869b","#e2f5ee"]},
+  {sky:["#123d5e","#357eab","#92cbd3","#cfe7d2","#fff1b0"],hills:["#829a89","#658778","#526f62"],edge:["#648368","#75916a"],road:["#414957","#485260"],curb:["#324e71","#fff17e"]},
+  {sky:["#1f3a55","#456c79","#89a894","#dfd7a1","#ffeba0"],hills:["#9a9d60","#687c47","#4d663c"],edge:["#576b35","#687c3e"],road:["#4a4941","#555148"],curb:["#a23b38","#f9e0a1"]},
+  {sky:["#292641","#46425e","#74617a","#af8991","#ebbc9e"],hills:["#866975","#644f67","#49394e"],edge:["#59444b","#614e54"],road:["#4a414b","#534854"],curb:["#b37b64","#fbe0bc"]},
+  {sky:["#2a1929","#542839","#9a4146","#de7148","#ffb266"],hills:["#85383e","#5c252d","#3b212a"],edge:["#694038","#784838"],road:["#352d35","#42333a"],curb:["#da6135","#f9c48b"]}
 ].map(theme=>{
   const sky=ctx.createLinearGradient(0,0,0,169)
   theme.sky.forEach((v,i)=>sky.addColorStop(i/4,v))
   return {...theme,sky}
 })
+// Circuit-specific landmarks are drawn on the existing pixel canvas: no asset
+// downloads, world objects, collision geometry or extra simulation state.
+function tracksideLandmark(id,x,y,k,side){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(side*k,k)
+  switch(id){
+    case 3: // striped lighthouse and seawall
+      box(-30,-15,66,15,"#5b6268")
+      box(-28,-15,64,3,"#b5c3c4")
+      poly("#f4e3ba",-13,-3,-9,-81,9,-81,13,-3)
+      box(-10,-65,20,12,"#aa492e")
+      box(-11,-37,22,12,"#aa492e")
+      box(-13,-87,27,6,"#804835")
+      box(-8,-102,17,14,"#d69249")
+      box(-5,-100,10,9,"#fff4c4")
+      poly("#4c3746",-14,-102,0,-115,14,-102)
+      break
+    case 4: // gantry crane on stacks of containers
+      box(-30,-31,65,31,"#413a4b")
+      box(-30,-22,65,3,"#91704b")
+      for(let j=0;j<7;j++)box(-26+j*9,-28,3,22,"#6b5260")
+      poly("#272235",-23,-26,-13,-91,25,-118,29,-112,-6,-84,-16,-26)
+      box(23,-117,28,5,"#fdb55e")
+      box(41,-111,2,52,"#382e3b")
+      box(35,-62,15,7,"#ffcf6e")
+      break
+    case 5: // avalanche shed and snowy alpine roof
+      box(-28,-35,56,35,"#425363")
+      box(-19,-29,38,28,"#171f35")
+      poly("#668495",-38,-33,0,-63,38,-33)
+      poly("#e0eef0",-38,-34,0,-63,38,-34,13,-45,0,-46,-15,-40)
+      box(34,-51,3,51,"#553b4b")
+      box(31,-53,9,10,"#ed785b")
+      break
+    case 6: // airfield windsock and landing lights
+      box(-2,-66,4,66,"#334252")
+      box(2,-65,2,65,"#afc4b8")
+      poly("#db5544",0,-72,53,-62,54,-53,0,-54)
+      poly("#fff0d4",9,-70,18,-68,18,-54,9,-54)
+      poly("#fff0d4",30,-66,36,-65,36,-54,30,-54)
+      for(let i=0;i<4;i++){box(8+i*12,-8,5,8,"#273c53");box(8+i*12,-8,5,3,"#9ae6ff")}
+      break
+    case 7: // apple tree, fallen crates and fencing
+      poly("#513a33",-6,0,-3,-43,3,-43,7,0)
+      poly("#426b3e",-38,-36,-29,-60,-12,-67,13,-62,32,-53,37,-34,19,-22,-14,-23)
+      poly("#659452",-28,-51,-12,-63,15,-58,30,-48,10,-43,-4,-48,-19,-41)
+      for(const [a,b] of [[-21,-44],[1,-56],[10,-38],[24,-48],[-4,-30]])box(a,b,5,6,"#ed9a65")
+      box(15,-14,29,14,"#8d653d")
+      box(16,-12,28,3,"#b88d55")
+      break
+    case 8: // stepped roof and ochre shop awning
+      box(-27,-72,55,72,"#66515e")
+      poly("#362a42",-30,-69,-30,-76,-15,-76,-15,-86,14,-86,14,-76,31,-76,31,-69)
+      for(const a of [-18,8])for(const b of [-66,-48]){
+        box(a,b,11,13,"#3b3449");box(a+3,b+2,5,8,"#f7bf79")
+      }
+      box(-22,-29,45,29,"#44364b")
+      poly("#ac6465",-27,-33,27,-33,35,-22,-35,-22)
+      for(let j=0;j<5;j++)box(-27+j*12,-23,6,6,"#ecc08b")
+      break
+    case 9: // layered black mountain rock with vents
+      poly("#241c2d",-43,0,-29,-26,-21,-28,-16,-62,6,-75,23,-59,28,-33,39,-24,49,0)
+      poly("#623038",-41,-1,-27,-25,0,-34,23,-57,20,-42,6,-23,-13,-16,-24,0)
+      poly("#956055",-18,-60,2,-72,17,-63,-2,-62)
+      box(24,-20,13,2,"#f29664")
+      box(20,-16,10,1,"#e17346")
+      break
+  }
+  ctx.restore()
+}
+// Landmark silhouettes at the horizon, separate from the near road furniture.
+function circuitBackdrop(id,horizon,pan,pos){
+  if(id<3)return
+  for(let n=0;n<6;n++){
+    const x=((n*154+900-pan*.44-pos*.028)%924+924)%924-112
+    const y=horizon+3
+    if(id===3){
+      box(x-32,y-23,98,27,"#538d9e")
+      box(x-27,y-21,91,3,"#a4ced0")
+      box(x-11,y-13,45,2,"#82b2bd")
+      poly("#45576b",x-66,y-20,x-28,y-32,x+11,y-20)
+    }else if(id===4){
+      poly("#352836",x,y,x+12,y-65,x+87,y-79,x+90,y-75,x+20,y-59,x+9,y)
+      box(x+77,y-75,2,49,"#382c3b")
+      box(x+72,y-29,13,4,"#e4b458")
+      box(x+18,y-12,65,12,"#3d3743")
+    }else if(id===5){
+      const h=57+(n*27)%62
+      poly("#8ba8bd",x-50,y,x+28,y-h,x+118,y)
+      poly("#d4e5e9",x-2,y-h*.62,x+28,y-h,x+63,y-h*.63,x+35,y-h*.69,x+29,y-h*.59,x+24,y-h*.72)
+    }else if(id===6){
+      box(x-4,y-15,129,15,"#526967")
+      poly("#354a53",x-4,y-15,x+19,y-31,x+100,y-31,x+125,y-15)
+      if(n%2===0){box(x+54,y-54,9,43,"#435867");box(x+47,y-59,23,11,"#334b5b");box(x+47,y-57,23,3,"#8cbbc2")}
+    }else if(id===7){
+      box(x+32,y-45,17,45,"#81866b")
+      poly("#a49978",x+31,y-45,x+39,y-58,x+50,y-45)
+      box(x-7,y-23,43,23,"#8b624d")
+      poly("#6a4b48",x-13,y-22,x+12,y-41,x+42,y-22)
+    }else if(id===8){
+      for(let j=0;j<4;j++){
+        const d=19+(n*19+j*13)%31
+        box(x+j*37,y-d,40,d,"#584456")
+        poly("#49394e",x+j*37-2,y-d,x+j*37+18,y-d-12,x+j*37+43,y-d)
+        box(x+j*37+14,y-d+7,4,7,"#d69d7f")
+      }
+    }else if(id===9){
+      poly("#44232d",x-46,y,x-9,y-37,x+18,y-64,x+42,y-67,x+72,y-37,x+122,y)
+      poly("#6d3838",x-46,y,x-9,y-37,x+18,y-64,x+13,y-34,x+29,y-19,x+13,y)
+      box(x+10,y-17,43,2,"#a75b4b")
+    }
+  }
+}
+
 function chevron(x,y,k,d){
   ctx.save()
   ctx.translate(x,y)
@@ -2389,7 +2571,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false){
   const clamp=x=>Math.max(0,Math.min(1,x))
   const entry=clamp((warningDistance-distance)/(warningDistance-240))
   const exit=clamp((distance+270)/170)
-  const bend=preview?100:turn?turn.direction*(130+turn.sharpness*10)*entry*exit:0
+  const bend=preview?(s.track<3?100:turns[0].direction*(80+turns[0].sharpness*6)):turn?turn.direction*(130+turn.sharpness*10)*entry*exit:0
   // Keep the near road straight on approach. Move the bend toward the
   // cockpit as the distance falls, then unwind through the exit.
   const depth=preview?80:48
@@ -2431,8 +2613,13 @@ function draw(s,pos,time,preview,spin,fx,reduced=false){
         if((r*c+j)%7<3)box(x+c,y+r,2,2,neon+"99")
     }
   }
-  box(0,166,640,110,"#773761")
-  for(let y=167;y<210;y+=2)box((y*71)%500,y,60,1,"#f38175")
+  if(s.track<3){
+    box(0,166,640,110,"#773761")
+    for(let y=167;y<210;y+=2)box((y*71)%500,y,60,1,"#f38175")
+  } else {
+    box(0,166,640,110,theme.edge[1])
+    circuitBackdrop(s.track,horizon,pan,pos)
+  }
   const blend=mode==="race"?elapsed/100:1
   const ahead=s.cars.map((c,id)=>{
     const before=previousCars[id].position
@@ -3714,7 +3901,7 @@ $("programResume").onclick=()=>{
 }
 try{
   const c=JSON.parse(localStorage.getItem(saveKey))
-  if(c?.elimination&&Number.isInteger(c.round)&&c.round>=0&&c.round<calendar.length&&
+  if(c?.elimination&&(c.calendarVersion===undefined||c.calendarVersion===calendarVersion)&&Number.isInteger(c.round)&&c.round>=0&&c.round<calendar.length&&
     c.build.length===c.round&&c.garages.length===11-c.round&&c.history.length===c.round&&
     c.ids.every(id=>Number.isInteger(id)&&roster[id])){
     c.careerBuild=c.careerBuild&&!legacyKit(c.starterPart)?normalizeGarageBuild(c.careerBuild):null
@@ -3754,7 +3941,7 @@ function garage(){
   mode="garage"
   resetRaceFeedback()
   syncAudio()
-  state=start(season.seed,[],calendar[season.round])
+  state=start(season.seed,[],eliminationCircuit(season))
   previousCars=state.cars
   for(const id of ["intro","restart","hud","radio","cue","loadout","grip"])$(id).hidden=true
   $("toast").textContent=""
