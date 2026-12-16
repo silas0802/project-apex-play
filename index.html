@@ -491,6 +491,15 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
 
 #entries .collection-group{grid-column:1/-1;border-bottom:1px solid var(--rule);padding-bottom:.2em}
 
+/* Put the component controls before the blueprint on non-desktop layouts.
+   In-flow buttons don't depend on a scaled illustration's hit regions. */
+#garageTypes{display:none}
+@media(max-width:919px),(max-height:509px),(aspect-ratio < 4/3){
+  #garageTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:0 0 .65rem}
+  #garageTypes button{min-width:0;min-height:44px;padding:.3em .22em;touch-action:manipulation;overflow-wrap:anywhere;line-height:1.15;font-size:clamp(.79rem,3.8vw,1.05rem)}
+  #tacticsLab .workshop-blueprint .part-hotspot{display:none}
+}
+
 body{--paper:#ffe6c5;--red:#b41512;--ink:#201612;--line:#ba6955;background:#18100d}
 #replaceRun{width:min(92vw,510px);border:2px solid var(--ink);padding:0;box-shadow:0 12px 0 #210c0a55}
 dialog::backdrop{background:#1c0c09ac}
@@ -654,6 +663,7 @@ body[data-apex-motion=reduced] #raceComic{rotate:0deg}
 </dialog>
 <dialog id="tacticsLab" class="rp rp-dialog" aria-labelledby="labTitle">
 <header class="rp-header"><span class="rp-kicker">Project <strong>Apex</strong></span><h2 id="labTitle">Garage</h2><strong id="partCount" class="part-count" aria-live="polite"></strong></header>
+<div id="garageTypes" role="group" aria-label="Component type"></div>
 <div id="careerParts"></div>
 <div class="workshop-footer">
   <form method="dialog"><button type="submit"><kbd>Esc</kbd> Back</button></form>
@@ -2701,10 +2711,13 @@ function maneuver(s,pos,progress,side){
     draft:name==="Slipstream"?pulse(16):0,slip:name==="Lost traction"?pulse(10):0}
 }
 
-// Renderer-only rubber marks in road coordinates. Sample at most once per
-// simulation tick, never on a frozen decision or while previewing a circuit.
+// Sample the driven wheel paths in circuit coordinates, not in screen
+// coordinates. The projection scrolls past fixed rubber independently of
+// the decision screen's cosmetic road phase.
 const rubberTrails=[]
-const rubberInk=Array.from({length:65},(_,age)=>"#201b2b"+Math.round(168*(1-age/65)).toString(16).padStart(2,"0"))
+const rubberLife=65, rubberLimit=144
+const rubberInk=Array.from({length:rubberLife},(_,age)=>"#201b2b"+Math.round(168*(1-age/rubberLife)).toString(16).padStart(2,"0"))
+const rubberCore=Array.from({length:rubberLife},(_,age)=>"#0f0c14"+Math.round(224*(1-age/rubberLife)).toString(16).padStart(2,"0"))
 let rubberTick=-1
 function sampleRubber(s,active,preview){
   const tick=s.cars[0].tick
@@ -2716,27 +2729,41 @@ function sampleRubber(s,active,preview){
   rubberTick=tick
   const p=s.cars[0].position/scale
   for(let i=rubberTrails.length-1;i>=0;i--)
-    if(tick-rubberTrails[i].tick>=65||rubberTrails[i].end<p-8)rubberTrails.splice(i,1)
+    if(tick-rubberTrails[i].tick>=rubberLife||rubberTrails[i].end<p-10)rubberTrails.splice(i,1)
   s.cars.forEach((car,id)=>{
     const driver=id?s.rivals[id-1]:s
-    if(!driver.recovery&&!(driver.message==="Lost traction"&&driver.until>car.tick))return
+    if(car.phase==="finished")return
     const z=car.position/scale
-    if(z<p-8||z>p+170)return
+    if(z<p-8||z>p+290)return
+    const hard=driver.recovery>0||(driver.message==="Lost traction"&&driver.until>car.tick)
+    const travel=car.speed/scale
+    const cornerOffset=at=>rivalDrivingOffset(s.track,driver,at)
+    const bite=id&&Math.abs(cornerOffset(z+travel/2)-cornerOffset(z-travel/2))>=17
+    if(!hard&&!bite)return
+    const old=(previousCars[id]?.position??car.position)/scale
+    const start=Math.max(0,Math.min(z-2,Math.max(z-28,old<z?old:z-Math.max(4,travel))))
     const lane=id?laneSide(id)*(s.cars.length>3?86+Math.floor(driver.identity/2)%3*92:137):0
-    const direction=tracks[s.track].turns[Math.max(0,driver.next-1)]?.direction??1
-    const tail=rubberTrails.find(t=>t.id===id&&tick-t.tick<=1&&z-t.end<=20)
-    if(tail){tail.end=z+3;tail.tick=tick}
-    else rubberTrails.push({id,start:z-5,end:z+3,lane,direction,tick})
+    const path=at=>lane+(id?1:1/.52)*cornerOffset(at)
+    // Keep an extra footprint at the newest end so tiny back-to-back
+    // samples stay connected after the low-resolution perspective pass.
+    rubberTrails.push({start,end:z+2,from:path(start),to:path(z),tick,heavy:hard})
   })
-  if(rubberTrails.length>24)rubberTrails.splice(0,rubberTrails.length-24)
+  if(rubberTrails.length>rubberLimit)rubberTrails.splice(0,rubberTrails.length-rubberLimit)
 }
 function rubberRow(z,x,y,f,tick){
   for(const trail of rubberTrails){
     if(z<trail.start||z>trail.end)continue
-    const u=Math.min(1,(z-trail.start)/32)
-    const lane=x+f*(trail.lane+u*u*trail.direction*32)
-    const ink=rubberInk[tick-trail.tick]
-    if(ink)for(const d of [-1,1])box(lane+d*17*f,y,Math.max(1,f*4),1,ink)
+    const u=(z-trail.start)/(trail.end-trail.start)
+    const lane=x+f*(trail.from+(trail.to-trail.from)*u)
+    const age=tick-trail.tick
+    const ink=rubberInk[age], core=rubberCore[age]
+    if(!ink)continue
+    const width=Math.max(2,f*(trail.heavy?12:9))
+    for(const d of [-1,1]){
+      const wheel=lane+d*23*f
+      box(wheel-width*.5,y,width,1,ink)
+      box(wheel-width*.31,y,width*.62,1,core)
+    }
   }
 }
 function wheelParticles(x,y,f,phase,kind,direction=1){
@@ -2833,13 +2860,13 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     box(x-w*1.1,horizon+i,2.2*w,1,theme.curb[Number(stripe)])
     box(x-w,horizon+i,2*w,1,theme.road[Number(stripe)])
     wetAsphalt(wetTurns,z,x,w,horizon+i,f)
-    if(!preview&&rubberTrails.length)rubberRow(z,x,horizon+i,f,s.cars[0].tick)
     for(const d of [-1,1]){
       box(x+d*w*.96,horizon+i,f*5,1,"#ffcc9a")
       if(Math.floor(surface/18)%2)box(x+d*w*.33,horizon+i,f*5,1,"#f6bb88")
     }
     if(z>=race.finish/scale && z<race.finish/scale+18)
       for(let j=0;j<24;j++)box(x-w+j*w/12,horizon+i,w/12,1,(j+Math.floor(z/9))%2?"white":"#181224")
+    if(!preview&&rubberTrails.length)rubberRow(z,x,horizon+i,f,s.cars[0].tick)
   }
   const spacing=preview?75:roadPostSpacing
   const roadside=[]
@@ -4043,7 +4070,7 @@ document.addEventListener("click",event=>{
   initAudio()
   const back=button.matches("#singleBack,#leave,#closeLog,form[method=dialog] button:not([value=replace])")
   const install=button.matches("[data-equip],#panel .parts button")
-  const change=button.matches("[data-slot],[data-part-preview],[data-tactic],[data-settings-target],[data-motion-value],#collection nav button,#shuffle")
+  const change=button.matches("[data-slot],[data-mobile-slot],[data-part-preview],[data-tactic],[data-settings-target],[data-motion-value],#collection nav button,#shuffle")
   audio?.feedback(back?"back":install?"install":change?"change":"ui")
   queueMicrotask(syncAudio)
 },true)
@@ -4126,6 +4153,22 @@ function saveGarage(progress){
 }
 readGarage()
 let activeGarageSlot="suspension"
+const garageTypes=$("garageTypes")
+for(const key of garageSlots){
+  const button=document.createElement("button")
+  button.type="button"
+  button.id="garage-type-"+key
+  button.dataset.mobileSlot=key
+  button.textContent=garageSlotLabels[key]
+  button.setAttribute("aria-controls","careerParts")
+  button.onclick=()=>selectGarageSlot(key)
+  garageTypes.append(button)
+}
+function selectGarageSlot(key){
+  activeGarageSlot=key
+  selectedGaragePart=null
+  renderCareerGarage()
+}
 function garageLabel(build,compact=false){
   const slots=compact?garageSlots.filter(slot=>build[slot].id!==garageDefaults[slot]):garageSlots
   return slots.map(slot=>{
@@ -4142,6 +4185,7 @@ function renderCareerGarage(){
   const focused=document.activeElement?.id
   $("partCount").textContent=Object.keys(garageProgress.owned).length+" / "+Object.keys(garageParts).length+" parts"
   const slot=activeGarageSlot
+  for(const button of garageTypes.children)button.setAttribute("aria-pressed",String(button.dataset.mobileSlot===slot))
   const catalog=Object.entries(garageParts).filter(([,p])=>p.slot===slot)
   const equipped=garageProgress.equipped[slot]
   if(!catalog.some(([id])=>id===selectedGaragePart))selectedGaragePart=equipped
@@ -4177,9 +4221,7 @@ function renderCareerGarage(){
     </div>
   </div>`
   target.querySelectorAll("[data-slot]").forEach(button=>button.onclick=()=>{
-    activeGarageSlot=button.dataset.slot
-    selectedGaragePart=null
-    renderCareerGarage()
+    selectGarageSlot(button.dataset.slot)
   })
   target.querySelectorAll("[data-part-preview]").forEach(button=>button.onclick=()=>{
     selectedGaragePart=button.dataset.partPreview
