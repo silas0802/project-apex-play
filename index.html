@@ -2664,6 +2664,59 @@ function maneuver(s,pos,progress,side){
     draft:name==="Slipstream"?pulse(16):0,slip:name==="Lost traction"?pulse(10):0}
 }
 
+// Renderer-only rubber marks in road coordinates. Sample at most once per
+// simulation tick, never on a frozen decision or while previewing a circuit.
+const rubberTrails=[]
+const rubberInk=Array.from({length:65},(_,age)=>"#201b2b"+Math.round(168*(1-age/65)).toString(16).padStart(2,"0"))
+let rubberTick=-1
+function sampleRubber(s,active,preview){
+  const tick=s.cars[0].tick
+  if(preview||mode==="grid"||mode==="garage"||tick<rubberTick){
+    rubberTick=-1
+    rubberTrails.length=0
+  }
+  if(!active||preview||tick===rubberTick)return
+  rubberTick=tick
+  const p=s.cars[0].position/scale
+  for(let i=rubberTrails.length-1;i>=0;i--)
+    if(tick-rubberTrails[i].tick>=65||rubberTrails[i].end<p-8)rubberTrails.splice(i,1)
+  s.cars.forEach((car,id)=>{
+    const driver=id?s.rivals[id-1]:s
+    if(!driver.recovery&&!(driver.message==="Lost traction"&&driver.until>car.tick))return
+    const z=car.position/scale
+    if(z<p-8||z>p+170)return
+    const lane=id?laneSide(id)*(s.cars.length>3?86+Math.floor(driver.identity/2)%3*92:137):0
+    const direction=tracks[s.track].turns[Math.max(0,driver.next-1)]?.direction??1
+    const tail=rubberTrails.find(t=>t.id===id&&tick-t.tick<=1&&z-t.end<=20)
+    if(tail){tail.end=z+3;tail.tick=tick}
+    else rubberTrails.push({id,start:z-5,end:z+3,lane,direction,tick})
+  })
+  if(rubberTrails.length>24)rubberTrails.splice(0,rubberTrails.length-24)
+}
+function rubberRow(z,x,y,f,tick){
+  for(const trail of rubberTrails){
+    if(z<trail.start||z>trail.end)continue
+    const u=Math.min(1,(z-trail.start)/32)
+    const lane=x+f*(trail.lane+u*u*trail.direction*32)
+    const ink=rubberInk[tick-trail.tick]
+    if(ink)for(const d of [-1,1])box(lane+d*17*f,y,Math.max(1,f*4),1,ink)
+  }
+}
+function wheelParticles(x,y,f,phase,kind,direction=1){
+  const wet=kind==="spray",life=wet?1.6:1
+  for(let i=0;i<(wet?8:12);i++){
+    const u=((phase/life+i*.618)%1+1)%1
+    const side=i%2?1:-1
+    const dx=f*(side*(15+u*(wet?35:48))+direction*u*(wet?0:18))
+    const dy=f*(u*(wet?22:-29)-4)
+    if(wet)box(x+dx,y+dy,Math.max(1,(2+u*5)*f),Math.max(1,f),u<.55?"#a8def0a0":"#8bbbd840")
+    else {
+      const r=f*(3+u*11)
+      poly(u<.55?"#e2d9dc82":"#ada6b94a",x+dx-r,y+dy,x+dx-r*.4,y+dy-r,x+dx+r*.75,y+dy-r*.6,x+dx+r,y+dy+2*f)
+    }
+  }
+}
+
 function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   // Use one canonical phase so equivalent loops have the same depth ties.
   roadFlow%=roadTexturePeriod
@@ -2725,6 +2778,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     box(0,166,640,110,theme.edge[1])
     circuitBackdrop(s.track,horizon,pan,pos)
   }
+  sampleRubber(s,mode==="race"||mode==="crash",preview)
+  const particlePhase=s.cars[0].tick*.15+(mode==="race"?elapsed*.0015:mode==="crash"?spin*2:0)
   const blend=mode==="race"?elapsed/100:1
   const ahead=s.cars.map((c,id)=>{
     const before=previousCars[id].position
@@ -2741,6 +2796,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     box(x-w*1.1,horizon+i,2.2*w,1,theme.curb[Number(stripe)])
     box(x-w,horizon+i,2*w,1,theme.road[Number(stripe)])
     wetAsphalt(wetTurns,z,x,w,horizon+i,f)
+    if(!preview&&rubberTrails.length)rubberRow(z,x,horizon+i,f,s.cars[0].tick)
     for(const d of [-1,1]){
       box(x+d*w*.96,horizon+i,f*5,1,"#ffcc9a")
       if(Math.floor(surface/18)%2)box(x+d*w*.33,horizon+i,f*5,1,"#f6bb88")
@@ -2776,7 +2832,14 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     const offset=t?t.direction*drivingLine(r.message,pos+gap-t.start)*.52:0
     const lane=(s.cars.length>3?86+Math.floor(r.identity/2)%3*92:137)*f+520*sweep
     const shift=offset*f*(1-sweep)
-    rival(center(f)+shift+laneSide(id)*lane,horizon+height*f+12*sweep,2.6*f+1.6*sweep,id,false,pose)
+    const rx=center(f)+shift+laneSide(id)*lane, ry=horizon+height*f+12*sweep
+    if(!preview&&!reduced&&gap>=0&&gap<105){
+      const car=s.cars[id]
+      if(pose?.spin)wheelParticles(rx,ry,f,particlePhase+id*.43,"smoke",pose.direction)
+      else if(car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
+        wheelParticles(rx,ry,f,particlePhase+id*.43,"spray")
+    }
+    rival(rx,ry,2.6*f+1.6*sweep,id,false,pose)
   }
   }
   if(s.track===1){
@@ -2794,6 +2857,12 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
       poly("#85faff",x,y,x+d*42*fx.power,y+(y-144)*.14,x,y+1)
     }
     ctx.restore()
+  }
+  if(!preview&&!reduced&&(s.recovery>0||s.out&&spin>0&&spin<.7)){
+    for(const d of [-1,1])wheelParticles(320+d*144,270,.78,particlePhase+d*.31,"smoke",d)
+  }
+  else if(!preview&&!reduced&&s.message==="Lost traction"&&fx.slip>0){
+    for(const d of [-1,1])wheelParticles(320+d*144,270,.25+fx.slip*.19,particlePhase+d*.31,"smoke",d)
   }
   // Dashboard, side mirrors and steering rim
   ctx.save()
@@ -2848,6 +2917,42 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   }
 }
 
+// One confirmed pass needs a sustained positional crossing by the same rival.
+function rivalPassTracker(unitsPerField){
+  let rivals=[],lastHorn=-Infinity,lastTick=-1
+  const gap=(cars,i)=>cars[i].position-cars[0].position
+  return {
+    reset(cars){
+      rivals=cars.slice(1).map((_,i)=>({armed:gap(cars,i+1)<=-3*unitsPerField,ahead:null,heard:-Infinity}))
+      lastHorn=-Infinity
+      lastTick=cars[0].tick
+    },
+    observe(cars){
+      const car=cars[0], tick=car.tick
+      if(tick<=lastTick||car.phase==="finished")return
+      lastTick=tick
+      let nearest=null
+      for(let i=1;i<cars.length;i++){
+        const rival=cars[i], record=rivals[i-1]
+        if(!record||rival.phase==="finished")continue
+        const delta=gap(cars,i)
+        if(delta<=0)record.ahead=null
+        if(delta<=-3*unitsPerField)record.armed=true
+        if(!record.armed||delta<=0)continue
+        record.ahead??=tick
+        if(delta<3*unitsPerField||tick-record.ahead<4)continue
+        // Consume even a suppressed pass; never queue a delayed horn.
+        record.armed=false
+        if(tick<20||delta>52*unitsPerField||tick-lastHorn<21||tick-record.heard<55)continue
+        if(!nearest||delta<nearest.delta)nearest={i,delta,record}
+      }
+      if(!nearest)return
+      lastHorn=nearest.record.heard=tick
+      return nearest.i
+    }
+  }
+}
+
 // All sounds route through the same mute control, including effect tails.
 // Each card selects a specific cue; sound never participates in simulation.
 const cardCues={
@@ -2899,6 +3004,8 @@ const cuePatterns={
   slip:[["noise",2270,650,.25,.23],["triangle",285,160,.12,.17]],
   spin:[["noise",3100,1030,.25,.29],["triangle",440,135,.13,.24]],
   pass:[["triangle",420,550,.14,.13],["sine",655,780,.1,.15,.11]],
+  tiresCatch:[["noise",2180,1120,.105,.09],["sine",115,95,.055,.10,.018]],
+  rivalHorn:[["square",351,337,.12,.17],["triangle",442,418,.16,.19],["triangle",351,326,.078,.115,.22]],
   behind:[["triangle",345,237,.11,.17]],
   lap:[["triangle",510,570,.14,.12],["sine",680,810,.13,.16,.12]],
   finish:[["triangle",392,392,.16,.16],["triangle",523,523,.135,.17,.13],["sine",659,659,.13,.28,.25]],
@@ -2963,7 +3070,7 @@ function racingAudio(ac) {
   const slide=voice("sine",850,1,effects), whine=voice("triangle",400)
   const turbine=voice("sine",440),rush=voice("noise",1100,1.3)
   let gear=0,shift=-1,overall=.8,motorLevel=1,fxLevel=.82,musicLevel=.28,enabled=false
-  function update(speed,active,skid,corner,delta,fx,intensity=1){
+  function update(speed,active,skid,corner,delta,fx,intensity=1,wetRoad=false){
     const t=ac.currentTime
     const next=[5,9,13,16,19].filter(v=>speed>=v).length
     if(gear!==next&&active&&!skid)shift=t
@@ -2984,7 +3091,8 @@ function racingAudio(ac) {
     set(rush,720+power*1100,.23*power,.06)
     set(air,240+speed*27,.12*(speed/20)**2*(1-.65*draft))
     const squeal=skid?Math.sqrt(Math.max(0,Math.sin(Math.PI*skid))):0
-    set(tires,1350+330*Math.sin(t*32),squeal*.6+(brake?.17:corner?.075:0)+slip*.36+Math.abs(fx.steering)*.23)
+    const wet=wetRoad?Math.min(.075,Math.max(0,speed)*.005):0
+    set(tires,1350+330*Math.sin(t*32)+wet*5500,squeal*.6+(brake?.17:corner?.075:0)+slip*.36+Math.abs(fx.steering)*.23+wet)
     set(slide,760+165*Math.sin(t*14)+50*Math.sin(t*63),squeal*.072,.012)
   }
   function soundNote(bus,pattern,time){
@@ -3521,6 +3629,7 @@ let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
 let cameraKick, feedbackUntil=0, feedbackText="", pulseTimer, rankEventTick=-50
 let confirmedPlace=0, observedPlace=0, placeSince=0
+const rivalPasses=rivalPassTracker(scale)
 const stillFx={power:0,lift:0,draft:0,slip:0,steering:0}
 const $pulse=$("racePulse")
 const guide=$("guide")
@@ -4158,6 +4267,7 @@ function begin(){
   crashMs=elapsed=roadFlow=0
   mode="grid"
   confirmedPlace=observedPlace=rank(state)
+  rivalPasses.reset(state.cars)
   placeSince=0
   rankEventTick=-50
   resetRaceFeedback()
@@ -4276,6 +4386,7 @@ function tick(){
     panel.hidden=false
     maybeShowSituationTip(straight,context,gap,choices)
   }else if(mode==="race"){
+    if(rivalPasses.observe(state.cars)!==undefined)audio?.feedback("rivalHorn")
     const lap=currentLap(p.position), oldLap=currentLap(previousCars[0].position)
     if(!recovering&&state.recovery){
       audio?.feedback("spin")
@@ -4284,6 +4395,8 @@ function tick(){
     }else if(lap>oldLap){
       audio?.feedback("lap")
       pulseRace("start",lap===laps?"Final lap":"Lap "+lap+" of "+laps)
+    }else if(recovering&&!state.recovery&&!state.out&&p.speed>0){
+      audio?.feedback("tiresCatch")
     }
     const position=rank(state)
     if(position!==observedPlace){observedPlace=position;placeSince=p.tick}
@@ -4292,7 +4405,7 @@ function tick(){
       confirmedPlace=position
       if(p.tick>23&&p.tick-rankEventTick>20&&!state.recovery&&performance.now()>=feedbackUntil-650){
         rankEventTick=p.tick
-        audio?.feedback(gained?"pass":"behind")
+        if(gained)audio?.feedback("pass")
         pulseRace(gained?"gain":"choice",(gained?"Position gained":"Position lost")+" · P"+position)
       }
     }
@@ -4388,14 +4501,15 @@ function frame(now){
   const duration=spinRecoveryTicks(state)
   const spin=state.out?crashMs/1500:state.recovery?(duration-state.recovery+elapsed/100)/duration:0
   const {turns,race}=venue()
-  const corner=turns.some(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
+  const surface=turns.find(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
+  const corner=!!surface
   // The cockpit and rivals must interpolate from the same world snapshot.
   const previousPosition=previousCars[0].position
   const pos=(running?previousPosition+(p.position-previousPosition)*elapsed/100:p.position)/scale
   const fx=maneuver(state,pos,running?elapsed/100:1,rivalSide)
   const thinking=mode==="decision"&&!document.querySelector("dialog[open]")
   audio?.update(p.speed/scale,(running||thinking||mode==="crash")&&!document.hidden&&crashMs<975,
-    thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1)
+    thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1,running&&surface?.road<0)
   draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
