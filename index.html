@@ -243,7 +243,8 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
   .workshop-tray{grid-row:2;grid-template-columns:1fr 1fr;margin:0}
   .workshop-tray[data-part-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
   .workshop-tray[data-part-count="6"] .part-tile{grid-template-columns:minmax(0,1fr);gap:.16em}
-  .workshop-tray[data-part-count="6"] .part-tile svg{max-width:2.5em}
+  .workshop-tray[data-part-count="6"] .part-tile svg{max-width:3.6em}
+  .workshop-tray[data-part-count="6"] .part-tile strong{font:clamp(14px,4vw,18px)/1.05 Pit}
   .workshop-tray .tray-label{grid-column:1/-1}
   .workshop-tray .part-tile{grid-template-columns:2.5em 1fr}
   .workshop-footer #labStatus{min-width:100%}
@@ -3487,61 +3488,122 @@ const workshopPoints={
   engine:[17,28,21,45],wheels:[21,87,35,75],spoiler:[65,10,78,13],chassis:[54,90,54,67],suspension:[79,88,84,66]
 }
 const desktopPoints={engine:[9,14,16,36],wheels:[10,88,31,76],spoiler:[91,7,79,16],chassis:[66,90,53,70],suspension:[96,59,84,68]}
-const partGlyphs={
-  engine:'<path d="M7 15h13l5-6h20v7h7v7h8v15h-9l-5 5H17l-5-7H4V23h3zM27 10v12m7-12v12m7-12v12M18 29h25"/>',
-  wheels:'<circle cx="32" cy="27" r="20"/><circle cx="32" cy="27" r="13"/><circle cx="32" cy="27" r="3"/><path d="m32 14 0 10m12-1-9 3m4 11-5-7m-12 6 8-7m-10-6 10 3"/>',
-  spoiler:'<path d="M5 18q22-7 54-3l1 7q-25-3-54 2zM13 21l4 15h7l-6-15m27-1-5 16h7l5-16M12 38h41"/>',
-  chassis:'<path d="m5 32 31-20 23 10-29 21zM12 32l18 7 22-16-16-7zm5-5 20 9m-12-15 20 9m-24 5 25-16"/>',
-  suspension:shockAbsorber()
-}
+// Engraved workshop plates. All dimensions use the same 72 by 54 drawing space.
+const workshopPlates=(()=>{
+  const ink="#481913", steel="#ffdfbd", shade="#9b4630", enamel="#d43920", light="#fff5df"
+  const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join("")
+  const group=(transform,art)=>`<g transform="${transform}">${art}</g>`
+  const path=(d,fill="none",width=1,stroke=ink)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`
+  const box=(x,y,w,h,fill=steel,r=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`
+  const disc=(x,y,r,fill=steel)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`
+  const bearing=(x,y,r)=>disc(x,y,r)+disc(x,y,r*.54,ink)+disc(x,y,r*.23,light)
+  const pipe=(d,w=4,color=steel)=>path(d,"none",w+2)+path(d,"none",w,color)+path(d,"none",.65,light)
+  const radial=(n,x,y,art)=>repeat(n,i=>group(`rotate(${i*360/n} ${x} ${y})`,art))
 
-// Reuse the same engraved coil and damper at detail and tray sizes.
-function shockAbsorber(){
-  const coils=Array.from({length:11},(_,i)=>
-    '<g transform="translate('+(15+i*3.35)+' 0)">'+
-    '<path d="M0 33C4 33 4 21 0 21S-2 33 1 33" stroke="#481913" stroke-width="2.3"/>'+
-    '<path d="M0 33C4 33 4 21 0 21S-2 33 1 33" stroke-width="1.7"/>'+
-    '<path d="M-1 22Q1 19 2 24M2.6 25L2.7 29" stroke="#ffe8ca" stroke-width=".45"/></g>'
-  ).join("")
-  return '<g transform="rotate(-22 32 27)" stroke-width=".35" stroke="#501910" fill="#ffdfbd">'+
-    '<path d="M4 25h56v4H4zM10 23h44v8H10z"/><path d="M10 29h44v2H10z" fill="#803325"/>'+
-    '<path d="M10 24h44" stroke="white"/>'+
-    [4,60].map(x=>'<circle cx="'+x+'" cy="27" r="3.3"/><circle cx="'+x+'" cy="27" r="1.6" fill="#491712"/>').join("")+
-    '<g stroke="currentColor" fill="none">'+coils+'</g></g>'
-}
-// Mechanical silhouettes share a slot drawing. The enamel badge identifies its function.
-const insignia={
-  hybrid:"M13 1L4 13h7l-2 10 11-14h-8z",
-  "spin-drive":"M5 5a9 9 0 1 1-2 9M5 1v6h6M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
-  "ram-air":"M1 6h14l-4-4m-10 10h21l-5-5M1 18h14l-4 4",
-  "high-rev":"M2 19a11 11 0 1 1 20 0M11 17l7-10M5 12h2M12 5v3",
-  "short-ratio-engine":"M2 5l7 7-7 7m7-14 7 7-7 7m7-14 6 7-6 7",
-  rain:"M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2ZM9 15l2 3",
-  slicks:"M4 3v18M10 3v18M14 3v18M20 3v18",
-  drift:"M3 22C20 12 0 10 13 2M11 22C28 12 8 10 21 2",
-  dynamo:"M10 2a10 10 0 1 0 6 1M9 7l7 5-7 5z",
-  recovery:"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
-  curved:"M2 18Q6 1 22 4L17 9Q9 8 2 18ZM8 20Q13 13 21 13",
-  "low-drag-wing":"M1 7h15M4 12h18M1 17h15",
-  active:"M2 4l10 9L22 4M2 12l10 9 10-9",
-  vortex:"M12 12q-4 0-2-4t8 0t-2 10T3 13T14 2",
-  "exit-wing":"M3 20V9M3 20h12M6 17L21 2M12 2h9v9",
-  "draft-chassis":"M1 6h8v12H1zM15 6h8v12h-8zM9 12h6",
-  battery:"M2 6h18v12H2zM22 10v4M7 9v6M12 9v6M17 9v6",
-  gyro:"M2 12a10 5 0 1 0 20 0a10 5 0 1 0-20 0M12 2a5 10 0 1 0 0 20a5 10 0 1 0 0-20",
-  lightweight:"M3 22L17 5M6 18Q1 3 21 2Q22 17 6 18",
-  launch:"M4 13l8-10 8 10M4 21l8-10 8 10",
-  "rival-suspension":"M3 4l9-2 9 2v9l-9 9-9-9zM8 11l4 4 5-7",
-  reactive:"M1 13h5l4-9 4 16 4-10 2 3h3",
-  rotary:"M12 2v20M2 12h20M5 5l14 14M5 19L19 5M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0",
-  kinetic:"M4 5v14M20 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3",
-  "compliance-suspension":"M3 3h18L5 9l14 6-16 6h18"
-}
+  function motor(x,w,head,drive){
+    return group("rotate(-9 36 27)",
+      path(`M${x} 21h${w}v15l-6 7H${x+5}l-5-7Z`,shade)+
+      box(x+6,40,w-12,5)+box(x,20,w,7,enamel)+
+      repeat(Math.floor(w/6),i=>disc(x+3+i*6,23,1))+
+      repeat(Math.floor(w/5)-1,i=>path(`M${x+4+i*5} 29v8`,"none",1,steel))+
+      head+drive)
+  }
+
+  // The tread wraps around the far shoulder. Keep the slick carcass uninterrupted.
+  function wheel(width,rim,spokes,blade,tread){
+    const x=36+width/2
+    return group("rotate(16 36 27)",
+      path(`M${x} 5h-${width}a17 22 0 0 0 0 44h${width}Z`,shade)+
+      group(`translate(${x-width} 27)`,repeat(11,i=>{
+        const angle=(i-5)*.24
+        return group(`translate(${-17*Math.cos(angle)} ${21*Math.sin(angle)}) scale(1 ${Math.cos(angle)})`,tread)
+      }))+
+      group(`translate(${x} 27) scale(.77 1)`,
+        disc(0,0,22,ink)+disc(0,0,20,shade)+disc(0,0,18,ink)+disc(0,0,rim,steel)+
+        disc(0,0,rim-2,shade)+group(`scale(${(rim-2)/14})`,radial(spokes,0,0,path(blade,steel)))+
+        bearing(0,0,4)+radial(5,0,0,disc(0,-5,.8,enamel))))
+  }
+
+  function wing(profile,fin,support,details=""){
+    return group("translate(2 1.5) scale(.94) rotate(-11 36 27)",
+      [0,1].map(i=>group(i?"translate(72 0) scale(-1 1)":"translate(0 0)",
+        path(support,shade)+box(13,40,13,3)+disc(16,41.5,.75,ink)+disc(23,41.5,.75,ink))).join("")+
+      path(profile,steel)+details+
+      [0,56].map(dx=>group("translate("+dx+" 0)",path(fin,enamel)+disc(8,19,1.4)+disc(11,21,1))).join(""))
+  }
+
+  // Project the rails, cross members and equipment onto a common floor plane.
+  function frame(outline,bracing,equipment=""){
+    return group("matrix(.78 -.46 .72 .54 36 25)",
+      group("translate(-4 4)",path(outline,shade))+
+      path(outline,steel)+pipe(bracing,2.4,enamel)+equipment+
+      [-22,22].map(x=>bearing(x,-11,2.6)+bearing(x,11,2.6)).join(""))
+  }
+
+  function strut(left,right,body){
+    return group("rotate(-27 36 27)",box(8,25,55,4)+path("M10 26h51","none",.7,light)+left+right+body)
+  }
+  function spring(x,length,r,n){
+    return box(x-2,26-r,3,r*2+2)+box(x+length-1,26-r,3,r*2+2)+
+      repeat(n,i=>group(`translate(${x+i*length/n} 27)`,
+        pipe(`M0 ${r}C4 ${r} 4 ${-r} 0 ${-r}Q-2 ${-r} -2 0`,2.1,enamel)))
+  }
+  const fork=path("M4 20h9l4 4v6l-4 4H4v-4h7v-6H4Z",steel)+disc(7,22,1)+disc(7,32,1)
+  const eye=bearing(63,27,4.5)
+  const collar=box(51,19,7,16,enamel)+path("M53 20v14m3-14v14","none",.8,light)
+  return {
+    "stock-engine":motor(14,39,box(15,13,36,8)+path("M19 16h27m-27 2h21")+
+      repeat(4,i=>pipe(`M${20+i*6} 26q0 8 7 11`,3)),bearing(51,33,8)),
+    hybrid:motor(10,32,box(11,11,28,10,enamel)+repeat(5,i=>box(13+i*5,12,3,7))+
+      pipe("M36 15Q58 5 56 26",3),box(38,22,24,18)+repeat(5,i=>box(39+i*3,23,2,16,shade))+bearing(58,31,9)),
+    "spin-drive":motor(17,30,pipe("M19 29Q3 10 29 11H47",6)+box(43,7,11,8),
+      disc(36,28,17,steel)+path("M22 30Q24 16 42 15Q53 28 43 40Q28 42 22 30Z",enamel)+bearing(36,28,7)),
+    "ram-air":motor(13,43,path("M18 20L25 8H58L52 20Z",enamel)+box(37,8,22,9,ink)+
+      repeat(6,i=>path(`M${40+3*i} 10v5`,"none",1,steel)),pipe("M15 27Q4 27 9 37H30",5)+bearing(48,33,7)),
+    "high-rev":motor(12,46,repeat(6,i=>group("translate("+(12+8*i)+" 0)",box(1,11,5,10)+box(0,9,7,4,enamel))),
+      repeat(6,i=>pipe(`M${15+i*8} 27q1 10 9 11`,3))),
+    "short-ratio-engine":motor(7,30,box(9,14,26,7)+box(14,10,12,4,enamel),
+      path("M30 22L57 26L65 32L57 40H30Z",steel)+bearing(33,31,10)+bearing(49,33,6)+bearing(60,33,3)),
+
+    "stock-wheels":wheel(15,14,5,"M-2 0L-3-14H3L2 0Z",path("M0 0h15M4 0v3m6-3v3")),
+    rain:wheel(21,13,8,"M-1 0L-2-14H2L1 0Z",path("M0-2L10 2L21-2","none",2.4)+path("M0 0l10 4 11-4","none",.7,steel)),
+    slicks:wheel(26,12,4,"M-3 0L-5-14H5L3 0Z",""),
+    drift:wheel(13,19,6,"M-1 0Q-8-7-5-14H0Q-3-7 2 0Z",path("M0 2L12-2","none",1.6)),
+    dynamo:wheel(18,17,10,"M0 0L-7-12L0-14L2-7Z",path("M4-3v6m8-6v6","none",2)),
+    recovery:wheel(23,11,6,"M-1 0L-5-14H5L1 0Z",box(-1,-2,9,4,steel)+box(12,-2,10,4,shade)),
+
+    "stock-spoiler":wing("M7 16H64V24H7Z","M4 13H13V26H4Z","M14 22H20L24 40H19Z",path("M13 21H59")),
+    curved:wing("M6 12Q36 27 66 12L64 21Q36 38 8 21Z","M3 9Q14 12 14 26L5 23Z","M14 22Q27 29 24 40H19Q20 30 12 24Z",path("M14 19Q36 30 58 19")),
+    "low-drag-wing":wing("M6 19L36 15L66 19V22L36 20L6 22Z","M3 21L13 16V23Z","M29 19H35L21 40H16Z",path("M14 20L36 18L58 20")),
+    active:wing("M6 14H66V20H6ZM6 24H66V29H6Z","M4 10L14 12V31H6Z","M13 18H20L21 40H16Z",
+      pipe("M22 39L31 17M50 39L41 17",2,enamel)+bearing(31,17,3)+bearing(41,17,3)),
+    vortex:wing("M6 15H66V25H6Z","M3 8L14 16V29L4 25Z","M13 22H17L25 40H15Z",
+      repeat(7,i=>group("translate("+(16+6*i)+" 0)",path("M0 22L2 10L5 22Z",enamel)))),
+    "exit-wing":wing("M7 12L36 19L65 12V21L36 30L7 21Z","M3 8H12L15 29L5 25Z","M25 21H31L21 40H14Z",
+      path("M13 18L36 25L59 18")+bearing(36,24,3)),
+
+    "stock-chassis":frame("M-26-14H26V14H-26ZM-19-9V9H19V-9Z","M-12-10V10M12-10V10M-12-9L12 9M-12 9L12-9"),
+    "draft-chassis":frame("M-28-14L14-16L30-6V6L14 16L-28 14L-18 0Z","M-22-10L24 0L-22 10",path("M-11-4L21 0L-11 4Z",shade)),
+    battery:frame("M-25-14H25V14H-25Z","M-17-12H17M-17 12H17",repeat(6,i=>box(-17+i*6,-9,5,18,enamel)+disc(-14+i*6,-6,1))),
+    gyro:frame("M-26-14L-12-10Q0-26 12-10L26-14V14L12 10Q0 26-12 10L-26 14Z","M-21-10L21 10M-21 10L21-10",
+      disc(0,0,14,shade)+disc(0,0,11)+radial(6,0,0,box(-1,-11,2,9,enamel))+bearing(0,0,5)),
+    lightweight:frame("M-26-14H26V-8H-26ZM-26 8H26V14H-26Z","M-22-10L-12 10L0-10L12 10L22-10",repeat(7,i=>disc(i*5-15,11,1.5,ink)+disc(i*5-15,-11,1.5,ink))),
+    launch:frame("M-26-17H-10L0-7L25-14V14L0 7L-10 17H-26Z","M-19-11L21 10M-19 11L21-10",box(-18,-16,8,32,shade)+repeat(5,i=>box(-19,-13+i*6,10,3))),
+
+    "stock-suspension":strut(bearing(9,27,5),eye,box(12,23,46,8,shade)+spring(16,38,6,11)),
+    "rival-suspension":strut(fork,eye,box(15,21,40,12,shade)+spring(19,28,10,6)+collar),
+    reactive:strut(bearing(8,27,4),eye,pipe("M14 26V13H30",3)+box(20,9,26,8,enamel,4)+box(24,8,3,10)+
+      box(14,22,44,10,shade)+spring(28,26,7,7)),
+    rotary:strut(fork,eye,box(15,22,41,10,shade)+disc(35,27,14,enamel)+radial(8,35,27,box(33,14,4,8))+bearing(35,27,6)),
+    kinetic:strut(bearing(8,27,5),eye,box(14,16,5,22)+box(52,16,5,22)+
+      [20,34].map(y=>box(18,y-3,35,6,shade)+group("translate(0 "+(y-27)+")",spring(23,23,4,6))).join("")),
+    "compliance-suspension":strut(bearing(8,27,4),group("translate(72 0) scale(-1 1)",fork),
+      box(13,23,45,8,shade)+spring(16,15,5,4)+spring(35,18,10,5))
+  }
+})()
+
 function glyph(id){
-  const slot=garageParts[id].slot
-  const badge=insignia[id]
-  return '<svg viewBox="0 0 72 54" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
-    partGlyphs[slot]+(badge?'<g transform="translate(46 26)"><circle cx="12" cy="12" r="13" fill="#ad1915" stroke="#ffe8cb"/><path stroke="#fff1d2" d="'+badge+'"/></g>':"")+'</svg>'
+  return `<svg viewBox="0 0 72 54" aria-hidden="true" fill="none" stroke="#481913" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">${workshopPlates[id]}</svg>`
 }
 function workshopStatus(progress,id){
   if(progress.owned[id]===undefined)return "Locked"
