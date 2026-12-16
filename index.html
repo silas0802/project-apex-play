@@ -2435,9 +2435,12 @@ function wetAsphalt(turns,z,x,w,y,f){
   }
 }
 
+// The road stripes repeat every 28 units and dashes every 36. Wrapping
+// their shared phase at 252 is seamless for both; track position is untouched.
+const roadTexturePeriod=252
 // Rotate the ground plane around the driver. Each scanline samples the
 // road in track coordinates, including when looking sideways or backwards.
-function skidRoad(pos,angle,center,progress,out,theme,wetTurns){
+function skidRoad(pos,angle,center,progress,out,theme,wetTurns,roadFlow){
   const c=Math.cos(angle), sn=Math.sin(angle)
   const wetRoad=theme.road.map(color=>"#"+color.slice(1).match(/../g).map((part,i)=>
     Math.round(parseInt(part,16)*.51+[6,13,19][i]).toString(16).padStart(2,"0")).join(""))
@@ -2454,10 +2457,12 @@ function skidRoad(pos,angle,center,progress,out,theme,wetTurns){
       const lateral=Math.abs(side*c+z*sn+offset-curve)
       const d=pos+forward-48
       const stripe=Math.floor(d/14)&1
+      const surface=d+roadFlow
+      const roadStripe=Math.floor(surface/14)&1
       const color=lateral>65?theme.edge[Number(stripe)]:
         lateral>59?theme.curb[Number(stripe)]:
-        Math.abs(lateral-57)<.5 || (Math.abs(lateral-19.5)<.5 && (Math.floor(d/18)&1))?
-          "#ffcc9a":(wetSurfaceAt(wetTurns,d)>.3 ? wetRoad:theme.road)[Number(stripe)]
+        Math.abs(lateral-57)<.5 || (Math.abs(lateral-19.5)<.5 && (Math.floor(surface/18)&1))?
+          "#ffcc9a":(wetSurfaceAt(wetTurns,d)>.3 ? wetRoad:theme.road)[Number(roadStripe)]
       if(color!==last||x===640){
         if(x>begin)box(begin,144+i,x-begin,1,last)
         begin=x
@@ -2561,7 +2566,7 @@ function maneuver(s,pos,progress,side){
     draft:name==="Slipstream"?pulse(16):0,slip:name==="Lost traction"?pulse(10):0}
 }
 
-function draw(s,pos,time,preview,spin,fx,reduced=false){
+function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   const {turns,race}=tracks[s.track]
   const wetTurns=turns.filter(turn=>turn.road<0)
   const theme=scenery[s.track],sky=theme.sky
@@ -2625,18 +2630,20 @@ function draw(s,pos,time,preview,spin,fx,reduced=false){
     const before=previousCars[id].position
     return {id,gap:(before+(c.position-before)*blend)/scale-pos}
   }).slice(1).sort((a,b)=>b.gap-a.gap)
-  if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns)
+  if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
   else {
   for(let i=1;i<=height;i++){
     const f=i/height, x=center(f), w=f*395, z=pos+depth/f-depth
     const stripe=Math.floor(z/14)%2
+    const surface=z+roadFlow
+    const roadStripe=Math.floor(surface/14)%2
     box(0,horizon+i,640,1,theme.edge[Number(stripe)])
     box(x-w*1.1,horizon+i,2.2*w,1,theme.curb[Number(stripe)])
-    box(x-w,horizon+i,2*w,1,theme.road[Number(stripe)])
+    box(x-w,horizon+i,2*w,1,theme.road[Number(roadStripe)])
     wetAsphalt(wetTurns,z,x,w,horizon+i,f)
     for(const d of [-1,1]){
       box(x+d*w*.96,horizon+i,f*5,1,"#ffcc9a")
-      if(Math.floor(z/18)%2)box(x+d*w*.33,horizon+i,f*5,1,"#f6bb88")
+      if(Math.floor(surface/18)%2)box(x+d*w*.33,horizon+i,f*5,1,"#f6bb88")
     }
     if(z>=race.finish/scale && z<race.finish/scale+18)
       for(let j=0;j<24;j++)box(x-w+j*w/12,horizon+i,w/12,1,(j+Math.floor(z/9))%2?"white":"#181224")
@@ -2851,7 +2858,7 @@ function racingAudio(ac) {
   const slide=voice("sine",850,1,effects), whine=voice("triangle",400)
   const turbine=voice("sine",440),rush=voice("noise",1100,1.3)
   let gear=0,shift=-1,overall=.8,motorLevel=1,fxLevel=.82,musicLevel=.28,enabled=false
-  function update(speed,active,skid,corner,delta,fx){
+  function update(speed,active,skid,corner,delta,fx,intensity=1){
     const t=ac.currentTime
     const next=[5,9,13,16,19].filter(v=>speed>=v).length
     if(gear!==next&&active&&!skid)shift=t
@@ -2863,7 +2870,7 @@ function racingAudio(ac) {
     const pulse=rpm*(1+.009*Math.sin(t*23)+.005*Math.sin(t*53)+.16*power-.12*lift+.18*slip)
     function set(v,hz,level,smooth=.05){
       v.freq.setTargetAtTime(hz,t,smooth)
-      v.level.setTargetAtTime(active?level:0,t,.025)
+      v.level.setTargetAtTime(active?level*intensity:0,t,.05)
     }
     set(engine,pulse,cut*((pull?.32:.23)+.13*power-.12*lift),.038)
     set(exhaust,pulse*.502,cut*(.18+.15*power-.1*lift),.055)
@@ -2930,7 +2937,7 @@ function racingAudio(ac) {
     master.gain.setTargetAtTime(enabled?overall:0,t,.008)
     motor.gain.setTargetAtTime(motorLevel,t,.012)
     effects.gain.setTargetAtTime(fxLevel,t,.012)
-    music.gain.setTargetAtTime(enabled?musicLevel*(phase==="decision"?.34:phase==="race"?.65:.82):0,t,.07)
+    music.gain.setTargetAtTime(enabled?musicLevel*(phase==="overlay"?.20:phase==="decision"?.45:phase==="race"?.65:.82):0,t,.07)
     if(enabled&&overall&&musicLevel&&!timer){
       schedule()
       timer=setInterval(schedule,64)
@@ -3404,6 +3411,7 @@ collectionTabs.forEach((name,i)=>{
 
 let state=start(), mode="intro", last=0, elapsed=0, visual=0
 let previousCars=state.cars
+let roadFlow=0
 let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
 let cameraKick, feedbackUntil=0, feedbackText="", pulseTimer, rankEventTick=-50
@@ -3524,9 +3532,9 @@ showGrip()
 function syncAudio(){
   if(!audio)return
   const overlay=document.querySelector("dialog[open]")
-  audio.phase(overlay||mode==="decision"?"decision":mode==="race"||mode==="grid"?"race":"menu")
+  audio.phase(overlay?"overlay":mode==="decision"?"decision":mode==="race"||mode==="grid"?"race":"menu")
   audio.enable(sound&&!document.hidden)
-  if(overlay||mode!=="race"||document.hidden)audio.update(0,false,0,false,0,stillFx)
+  if(overlay||!["race","decision"].includes(mode)||document.hidden)audio.update(0,false,0,false,0,stillFx)
 }
 function setAudioLevels(){
   audio?.levels(preferences.master,preferences.engine,preferences.effects,preferences.music)
@@ -4042,7 +4050,7 @@ function begin(){
   startAttempt()
   $("restart").textContent="Restart · "+state.seed
   previousCars=state.cars
-  crashMs=elapsed=0
+  crashMs=elapsed=roadFlow=0
   mode="grid"
   confirmedPlace=observedPlace=rank(state)
   placeSince=0
@@ -4262,6 +4270,10 @@ function frame(now){
   }
   const p=state.cars[0], running=mode==="race"
   if(!tutorialDialog.open)visual+=dt*(mode==="decision"?.00012:.001)
+  // A slow, forward-only drift for the paint and grain, never the world.
+  // Keep the last phase on resume so the asphalt does not snap back.
+  if(mode==="decision"&&!preferences.reduce&&!document.hidden)
+    roadFlow=(roadFlow+dt*p.speed/scale*.0024)%roadTexturePeriod
   if(mode==="crash"&&!document.hidden){
     const previous=crashMs
     crashMs=Math.min(1500,crashMs+dt)
@@ -4276,9 +4288,10 @@ function frame(now){
   const previousPosition=previousCars[0].position
   const pos=(running?previousPosition+(p.position-previousPosition)*elapsed/100:p.position)/scale
   const fx=maneuver(state,pos,running?elapsed/100:1,rivalSide)
-  audio?.update(p.speed/scale,(running||mode==="crash")&&!document.hidden&&crashMs<975,
-    spin,corner,p.speed-previousCars[0].speed,fx)
-  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce)
+  const thinking=mode==="decision"&&!document.querySelector("dialog[open]")
+  audio?.update(p.speed/scale,(running||thinking||mode==="crash")&&!document.hidden&&crashMs<975,
+    thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1)
+  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
     if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+(hybridCapacity(state)?"Charge "+state.charge+"/"+hybridCapacity(state)+"<br>":"")+state.build.filter(id=>partClass(id)===2).map(id=>{
