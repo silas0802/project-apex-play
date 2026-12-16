@@ -413,6 +413,10 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
 #entries article{border:1px solid var(--rule);border-top:5px solid var(--red);background:#fff2db88;padding:1em}
 #entries h3{font:clamp(24px,2.5vw,40px)/1 Pit;text-transform:uppercase;margin:.2em 0;letter-spacing:0}
 #entries svg{float:right;width:25%;height:4em;color:var(--red)}
+.locked-icon{display:grid;place-items:center;color:var(--red);font:900 2rem/1 Arial,sans-serif}
+.spec-illustration:has(.locked-icon){display:grid;place-items:center}
+.spec-illustration .locked-icon{font-size:clamp(52px,7cqw,94px)}
+#entries .locked-icon{float:right;width:25%;font-size:3rem}
 #entries p{font:500 1em/1.35 var(--ui)}
 #entries small{color:var(--red);text-transform:uppercase}
 #collection form{border-top:4px double var(--red);padding-top:.6em}
@@ -3665,10 +3669,11 @@ function awardParts(order){
 function ownsGaragePart(id){
   return garageProgress.owned[id]!==undefined
 }
+const lockedIcon='<span class="locked-icon" aria-hidden="true">?</span>'
 function garagePartPresentation(id){
   return ownsGaragePart(id)
     ? {owned:true,art:glyph(id),effect:distancesInText(garageParts[id].effect),label:workshopStatus(garageProgress,id)}
-    : {owned:false,art:"",effect:"",label:challengeLabel(id)}
+    : {owned:false,art:lockedIcon,effect:"",label:challengeLabel(id)}
 }
 function encounterRequirement(title,target){
   const upgrade=encounterUpgrades[title]
@@ -3714,7 +3719,7 @@ function showEntries(tab){
     for(const {title,move,hint,target} of scenarios){
       const seen=encounters[title]??0
       card(title,hint+" · "+(seen>=target?"Reward: "+move:encounterRequirement(title,target)),
-        seen>=target?"Unlocked":"Runs · "+seen+" / "+target)
+        seen>=target?"Unlocked":"Runs · "+seen+" / "+target,seen>=target?"":lockedIcon)
     }
   }else if(tab===2){
     heading("Standard decisions")
@@ -3723,13 +3728,13 @@ function showEntries(tab){
     for(const [name,[ids,detail]] of Object.entries(partDecisionReference)){
       const owned=ids.some(ownsGaragePart)
       const goal=ids.map(id=>garageParts[id].name+" ("+challengeLabel(id)+")").join(" or ")
-      card(name,owned?detail:"Unlock and fit "+goal+".",owned?"Garage equipment":"Locked")
+      card(name,owned?detail:"Unlock and fit "+goal+".",owned?"Garage equipment":"Locked",owned?"":lockedIcon)
     }
     heading("Encounter decisions")
     for(const scenario of scenarios){
       const {title,move,target}=scenario
       const owned=(encounters[title]??0)>=target
-      card(move,owned?scenarioDecisionDetail(scenario):encounterRequirement(title,target),owned?title:"Locked")
+      card(move,owned?scenarioDecisionDetail(scenario):encounterRequirement(title,target),owned?title:"Locked",owned?"":lockedIcon)
     }
     heading("Seasonal decisions")
     for(const tactic of runTactics)card(tactic.name,tactic.detail,"Run draft")
@@ -4226,7 +4231,8 @@ function renderCareerGarage(){
     </div></div>
     <section class="workshop-spec" aria-labelledby="selectedPartTitle">
       <h3 id="selectedPartTitle" class="workshop-title">${part.name}</h3>
-      ${owned?`<div class="spec-illustration">${art}</div><p class="effect">${effect}</p>`:""}
+      <div class="spec-illustration">${art}</div>
+      ${owned?`<p class="effect">${effect}</p>`:""}
       <p class="goal">${label}</p>
       <div class="workshop-actions">
         ${!owned?"":`<button id="equip-${chosen}" class="primary" data-equip="${chosen}" type="button" ${equipped===chosen?"disabled":""}>${equipped===chosen?"Equipped":"Equip"}</button>`}
