@@ -2490,6 +2490,19 @@ function chevron(x,y,k,d){
     poly("#231536",a,-96,a+16,-96,a+38,-72,a+16,-48,a,-48,a+21,-72)
   ctx.restore()
 }
+// Painter's order uses the projected depth of each object, because
+// reflectors scroll while palms and signs stay tied to circuit landmarks.
+// At equal depth the outside scenery goes behind the post and sign.
+const roadsidePalm=0, roadsidePost=1, roadsideSign=2
+function drawRoadside(objects,horizon,height){
+  objects.sort((a,b)=>a.f-b.f||a.layer-b.layer)
+  for(const {x,f,side,layer} of objects){
+    const y=horizon+height*f
+    if(layer===roadsidePalm)palm(x+side*48*f,y,2.3*f,side)
+    else if(layer===roadsidePost)reflector(x,y,f)
+    else chevron(x,y,f,-side)
+  }
+}
 // Read only the simulation's corner surface. Map a short approach to the
 // same damp patch so the player can see it before the decision pause.
 function wetSurfaceAt(turns,z){
@@ -2557,23 +2570,19 @@ function skidRoad(pos,angle,center,progress,out,theme,wetTurns,roadFlow){
     }
   }
   const objects=[]
-  const addObject=(forward,sign,landmark)=>{
+  const addObject=(forward,sign,layer)=>{
     const side=sign*72-offset
     const z=forward*c+side*sn
     if(z<24)return
     const x=320+320*(side*c-forward*sn)/z
-    objects.push({x,f:48/z,sign,landmark})
+    objects.push({x,f:48/z,side:sign,layer})
   }
-  for(let j=-12;j<=12;j++)for(const sign of [-1,1]){
+  for(let j=-12;j<=12;j++)for(const side of [-1,1]){
     const forward=j*roadPostSpacing+48
-    addObject(forward-(pos+roadFlow)%roadPostSpacing,sign,false)
-    if(j%3===0)addObject(forward-pos%roadPostSpacing,sign,true)
+    addObject(forward-(pos+roadFlow)%roadPostSpacing,side,roadsidePost)
+    if(j%3===0)addObject(forward-pos%roadPostSpacing,side,roadsidePalm)
   }
-  for(const {x,f,sign,landmark} of objects.sort((a,b)=>a.f-b.f)){
-    const y=144+138*f
-    if(landmark)palm(x+sign*48*f,y,2.3*f,sign)
-    else reflector(x,y,f)
-  }
+  drawRoadside(objects,144,138)
   if(out&&impact>0){
     const top=255-95*impact
     for(let i=-1;i<12;i++){
@@ -2656,6 +2665,8 @@ function maneuver(s,pos,progress,side){
 }
 
 function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
+  // Use one canonical phase so equivalent loops have the same depth ties.
+  roadFlow%=roadTexturePeriod
   const {turns,race}=tracks[s.track]
   const wetTurns=turns.filter(turn=>turn.road<0)
   const theme=scenery[s.track],sky=theme.sky
@@ -2738,22 +2749,24 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
       for(let j=0;j<24;j++)box(x-w+j*w/12,horizon+i,w/12,1,(j+Math.floor(z/9))%2?"white":"#181224")
   }
   const spacing=preview?75:roadPostSpacing
+  const roadside=[]
   for(let i=18;i>=0;i--){
     const z=(i+1)*spacing-pos%spacing
-    const f=depth/(depth+z), y=horizon+height*f
+    const f=depth/(depth+z)
     // Light roadside posts scroll with the surface; signs and scenery still
     // use the actual corner distance so the tactical scene stays readable.
     const postZ=(i+1)*spacing-(pos+roadFlow)%spacing
-    const postF=depth/(depth+postZ), postY=horizon+height*postF
+    const postF=depth/(depth+postZ)
     const marker=(i+1+Math.floor(pos/spacing))*spacing
-    for(const d of [-1,1]){
-      reflector(center(postF)+d*postF*466,postY,postF)
-      const x=center(f)+d*f*466
-      if(turn && d===-turn.direction && marker>=turn.start-115 && marker<turn.start+260)
-        chevron(x,y,f,d*-1)
-      else if(marker/spacing%3===0)palm(x+d*48*f,y,2.3*f,d)
+    for(const side of [-1,1]){
+      roadside.push({x:center(postF)+side*postF*466,f:postF,side,layer:roadsidePost})
+      const x=center(f)+side*f*466
+      if(turn && side===-turn.direction && marker>=turn.start-115 && marker<turn.start+260)
+        roadside.push({x,f,side,layer:roadsideSign})
+      else if(marker/spacing%3===0)roadside.push({x,f,side,layer:roadsidePalm})
     }
   }
+  drawRoadside(roadside,horizon,height)
   for(const {id,gap,pose} of ahead){
     if(gap < -15)continue
     const f=depth/(depth+Math.max(0,gap)+14)
