@@ -3402,7 +3402,7 @@ collectionTabs.forEach((name,i)=>{
   $("collection").querySelector("nav").append(button)
 })
 
-let state=start(), mode="intro", last=0, elapsed=0, visual=0, from=0
+let state=start(), mode="intro", last=0, elapsed=0, visual=0
 let previousCars=state.cars
 let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
@@ -3593,11 +3593,15 @@ const eventTips={
   "Elimination Bubble":"You are just ahead of the cutoff. Compare a move that protects position now with saving grip to fight again.",
   "Photo Finish":"A rival is in reach on the final sprint. Resources left at the line will not help, but a risky move can still cost position."
 }
+const handlingTips={
+  "traction":["Lost traction","The tires slipped under power. Acceleration is interrupted briefly; check your available grip before choosing another aggressive move."],
+  "spin":["Recovering from a spin","The corner entry exceeded the grip available. You lose speed while the car recovers. Next time, compare safe entry speed and effective grip before pushing."]
+}
 let tutorial={intro:false,enabled:true,seen:[]}
 try{
   const saved=JSON.parse(localStorage.getItem(tutorialKey))
   if(saved&&typeof saved==="object")tutorial={intro:saved.intro===true,enabled:saved.enabled!==false,
-    seen:Array.isArray(saved.seen)?saved.seen.filter(key=>Object.hasOwn(situationTips,key)||(typeof key==="string"&&key.startsWith("event:")&&Object.hasOwn(eventTips,key.slice(6)))):[]}
+    seen:Array.isArray(saved.seen)?saved.seen.filter(key=>Object.hasOwn(situationTips,key)||Object.hasOwn(handlingTips,key)||(typeof key==="string"&&key.startsWith("event:")&&Object.hasOwn(eventTips,key.slice(6)))):[]}
 }catch{}
 let tutorialStep=0, openTips=[]
 function saveTutorial(){
@@ -3629,21 +3633,31 @@ function maybeShowSituationTip(straight,context,gap,choices){
   const event=choices.find(card=>card.scenario&&Object.hasOwn(eventTips,card.scenario))?.scenario
   const special=event&&!tutorial.seen.includes("event:"+event)?event:null
   if(!basics&&!special)return
-  openTips=[...(basics?[key]:[]),...(special?["event:"+event]:[])]
+  const title=special||basics[0]
+  const copy=[special?eventTips[special]:null,basics?.[1]].filter(Boolean).join(" ")
+  openContextTip([...(basics?[key]:[]),...(special?["event:"+event]:[])],title,copy)
+}
+function maybeShowHandlingTip(key){
+  if(!tutorial.enabled||tutorialDialog.open||tutorial.seen.includes(key)||state.out||mode!=="race")return
+  openContextTip([key],...handlingTips[key])
+}
+function openContextTip(keys,title,copy){
+  openTips=keys
   tutorialDialog.dataset.kind="tip"
   $("skipTutorial").hidden=true
   $("advanceTutorial").textContent="Got it"
-  const title=special||basics[0]
-  const copy=[special?eventTips[special]:null,basics?.[1]].filter(Boolean).join(" ")
   tutorialCard(title,copy,"First encounter · race paused")
   tutorialDialog.showModal()
   syncAudio()
 }
 function finishTutorial(){
-  if(openTips.length)tutorial.seen=[...new Set([...tutorial.seen,...openTips])]
+  const contextual=openTips.length>0
+  if(contextual)tutorial.seen=[...new Set([...tutorial.seen,...openTips])]
   else tutorial.intro=true
   saveTutorial()
+  openTips=[]
   tutorialDialog.close()
+  if(contextual&&mode==="decision")$("panel").querySelector(".pick")?.focus({preventScroll:true})
 }
 $("advanceTutorial").onclick=()=>{
   if(openTips.length||tutorialStep===introSteps.length-1)finishTutorial()
@@ -3653,8 +3667,6 @@ $("skipTutorial").onclick=finishTutorial
 tutorialDialog.addEventListener("cancel",e=>{e.preventDefault();finishTutorial()})
 tutorialDialog.addEventListener("close",()=>{
   last=performance.now()
-  if(openTips.length&&mode==="decision")$("panel").querySelector(".pick")?.focus({preventScroll:true})
-  openTips=[]
   syncAudio()
 })
 tipsControl.onchange=()=>{tutorial.enabled=tipsControl.checked;saveTutorial()}
@@ -4030,7 +4042,7 @@ function begin(){
   startAttempt()
   $("restart").textContent="Restart · "+state.seed
   previousCars=state.cars
-  crashMs=from=elapsed=0
+  crashMs=elapsed=0
   mode="grid"
   confirmedPlace=observedPlace=rank(state)
   placeSince=0
@@ -4042,6 +4054,7 @@ function begin(){
   showGrip()
   $("intro").hidden=$("panel").hidden=true
   $("restart").hidden=$("hud").hidden=false
+  if(!tutorial.intro)openIntroTutorial()
 }
 function setupSingle(){
   raceSetup.showModal()
@@ -4081,6 +4094,7 @@ function select(i){
     (slip?"Lost traction":tactic.name)+gripNote+chargeNote,slip?3:boost?1.7:0)
   elapsed=0
   $("panel").hidden=true
+  if(slip)maybeShowHandlingTip("traction")
 }
 function raceTime(tick){
   return Math.floor(tick/600)+":"+String(Math.floor(tick/10)%60).padStart(2,"0")+"."+tick%10
@@ -4091,7 +4105,6 @@ function currentLap(position){
 function tick(){
   const lastGrip=state.grip, recovering=state.recovery
   previousCars=state.cars
-  from=state.cars[0].position
   advanceLogged()
   if(state.grip!==lastGrip)showGrip()
   const p=state.cars[0], panel=$("panel")
@@ -4154,6 +4167,7 @@ function tick(){
     if(!recovering&&state.recovery){
       audio?.feedback("spin")
       pulseRace("warn","Spin · recovering",3.4)
+      maybeShowHandlingTip("spin")
     }else if(lap>oldLap){
       audio?.feedback("lap")
       pulseRace("start",lap===laps?"Final lap":"Lap "+lap+" of "+laps)
@@ -4235,8 +4249,8 @@ function radioUpdate(p){
 function frame(now){
   const dt=Math.min(100,now-last)
   last=now
-  if(mode==="intro"||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open)return requestAnimationFrame(frame)
-  if(mode==="grid"&&!document.hidden){
+  if(mode==="intro"||(tutorialDialog.open&&mode!=="grid")||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open)return requestAnimationFrame(frame)
+  if(mode==="grid"&&!tutorialDialog.open&&!document.hidden){
     advanceRaceGrid(dt)
   }else if(mode==="race"&&!document.hidden){
     if(lightsOutTime>0){
@@ -4247,7 +4261,7 @@ function frame(now){
     if(elapsed>=100){elapsed-=100;tick()}
   }
   const p=state.cars[0], running=mode==="race"
-  visual+=dt*(mode==="decision"?.00012:.001)
+  if(!tutorialDialog.open)visual+=dt*(mode==="decision"?.00012:.001)
   if(mode==="crash"&&!document.hidden){
     const previous=crashMs
     crashMs=Math.min(1500,crashMs+dt)
@@ -4258,7 +4272,9 @@ function frame(now){
   const spin=state.out?crashMs/1500:state.recovery?(duration-state.recovery+elapsed/100)/duration:0
   const {turns,race}=venue()
   const corner=turns.some(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
-  const pos=(running?from+(p.position-from)*elapsed/100:p.position)/scale
+  // The cockpit and rivals must interpolate from the same world snapshot.
+  const previousPosition=previousCars[0].position
+  const pos=(running?previousPosition+(p.position-previousPosition)*elapsed/100:p.position)/scale
   const fx=maneuver(state,pos,running?elapsed/100:1,rivalSide)
   audio?.update(p.speed/scale,(running||mode==="crash")&&!document.hidden&&crashMs<975,
     spin,corner,p.speed-previousCars[0].speed,fx)
@@ -4295,7 +4311,5 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-
-if(!tutorial.intro)openIntroTutorial()
 
 </script></html>
