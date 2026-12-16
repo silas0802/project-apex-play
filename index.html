@@ -611,6 +611,17 @@ body[data-apex-motion=full] #racePulse[data-kind]{animation:apex-pulse .52s ease
 .tutorial-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-top:.5rem}
 .tutorial-tools label{font:600 .85rem/1.2 Arial,sans-serif}
 
+/* Keep the comic burst to one side of the road's vanishing point. */
+#raceComic{--comic:#ffc143;position:absolute;z-index:3;top:24%;right:7%;rotate:-7deg;max-width:70%;
+  padding:.25em .63em;background:radial-gradient(circle,#27162b35 16%,transparent 23%) 0 0/.26em .26em,var(--comic);
+  color:#25172e;border:.12em solid currentColor;box-shadow:.12em .15em #25172e;
+  font:clamp(16px,3.55cqw,52px)/1 Pit,Arial,sans-serif;letter-spacing:.035em;text-align:center;pointer-events:none}
+#raceComic::before,#raceComic::after{content:"";position:absolute;background:var(--comic);filter:drop-shadow(2px 2px #25172e);width:.4em;height:.72em;top:-.53em;right:-.13em;rotate:26deg;clip-path:polygon(55% 0,100% 15%,45% 100%,0 87%)}
+#raceComic::after{top:auto;bottom:-.43em;left:-.05em;right:auto;rotate:46deg;height:.42em}
+#raceComic[data-kind=double]{--comic:#51e6dd;rotate:5deg}
+#raceComic[data-kind=dive]{--comic:#ff778e}
+body[data-apex-motion=reduced] #raceComic{rotate:0deg}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
@@ -714,7 +725,7 @@ body[data-apex-motion=full] #racePulse[data-kind]{animation:apex-pulse .52s ease
   <span class="grid-label" role="status"></span>
   <div class="grid-bulbs" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
-<div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div><div id="racePulse" aria-hidden="true"></div>
+<div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div><div id="racePulse" aria-hidden="true"></div><div id="raceComic" role="status" hidden></div>
 <button id="grip" aria-haspopup="dialog" title="Open tire grip guide">Grip guide ?</button>
 <dialog id="guide" aria-labelledby="guideTitle">
 <h2 id="guideTitle">Tire grip</h2>
@@ -2163,8 +2174,8 @@ function rivalTractionPose(s,id,blend,reduced){
   const yaw=spin?
     direction*2*Math.PI*t*t*(3-2*t):
     direction*.58*Math.sin(t*3*Math.PI)*(1-t)**1.2
-  return {spin,direction,yaw:reduced?0:yaw,signal:reduced,
-    haze:reduced?0:(spin ? .78 : .45)*Math.sin(Math.PI*t)*(1-t*.46)}
+  return {spin,direction,yaw:reduced?0:yaw,signal:reduced,plume:t*1.35,
+    haze:reduced?0:(spin ? .94 : .86)*Math.sin(Math.PI*t)**.67*(1-t*.24)}
 }
 function rivalBody(model,paint,front,braking){
   const half=model.half
@@ -2242,15 +2253,21 @@ function rivalProfile(model,paint,direction,amount,braking){
   box(length-6,-17,6,4,"#fff9ce")
   ctx.restore()
 }
-function rivalHaze(model,pose){
+// A bounded, tick-driven puff train. It stretches away from the swerve
+// and keeps emitting through a hard slide, without carrying visual state.
+function rivalHaze(model,pose,front){
   if(!pose?.haze)return
   ctx.save()
-  ctx.globalAlpha=pose.haze
-  for(const side of [-1,1]){
-    const x=side*model.half+pose.direction*4
-    box(x-10,-9,19,7,"#93878d")
-    box(x-13,-13,15,7,"#d1c5bb")
-    box(x-8,-16,11,7,"#eedac7")
+  const direction=pose.direction*(front?-1:1)
+  for(let i=7;i>=0;i--){
+    const u=((pose.plume+i*.137)%1+1)%1
+    const side=i%2?1:-1
+    const x=side*(model.half-3+u*16)-direction*u*30
+    const y=-4-u*(front?11:19)+i%3*2
+    const width=7+u*17, height=3+u*8
+    ctx.globalAlpha=pose.haze*Math.sin(Math.PI*u)*(.86-u*.40)
+    poly("#b3a5ab",x-width,y,x-width*.55,y-height,x+width*.62,y-height,x+width,y,x+width*.60,y+height*.55,x-width*.55,y+height*.55)
+    box(x-width*.55,y-height*.72,width*.88,height*.58,"#e8dcd4")
   }
   ctx.restore()
 }
@@ -2273,7 +2290,7 @@ function rival(x,y,k,id,front=false,pose=null){
   const model=rivalModels[identity%rivalModels.length],half=model.half
   const braking=mode==="race"&&state.cars[id].speed<previousCars[id].speed
   box(-half-3,-4,(half+3)*2,6,"#211733")
-  rivalHaze(model,pose)
+  rivalHaze(model,pose,front)
   if(!pose||pose.signal){
     rivalBody(model,paint,front,braking)
     if(pose?.signal)rivalGripSignal(pose.spin,half)
@@ -2285,7 +2302,7 @@ function rival(x,y,k,id,front=false,pose=null){
     if(faceWidth>.07&&sideAlpha<1){
       ctx.save()
       ctx.globalAlpha=1-sideAlpha
-      ctx.transform(faceWidth,0,flank*.46,1,-flank*8,0)
+      ctx.transform(faceWidth,pose.swerve?flank*.12:0,flank*.46,1,-flank*8,0)
       rivalBody(model,paint,facing<0?!front:front,braking)
       ctx.restore()
     }
@@ -2620,28 +2637,48 @@ function skidRoad(pos,angle,center,progress,out,theme,wetTurns,roadFlow){
 }
 // Lateral offsets are measured at the near edge of the road. Positive is right.
 // Each line starts on approach, passes the apex and unwinds before the straight.
+const drivingPaths={
+  "Cover inside":[0,174,195,150,0,0],
+  "Dive inside":[0,24,209,196,-46,0],
+  "Late apex":[0,-135,-158,20,131,0],
+  "Late brake":[0,-52,-112,141,48,0],
+  "Wet line":[0,-114,-138,-106,-54,0],
+  "Attack apex":[0,-70,64,178,-68,0],
+  "Carry speed":[0,-92,-55,108,-94,0],
+  "Push exit":[0,94,153,76,-150,0],
+  "Full send":[0,-132,50,180,-155,0],
+  "Last gamble":[0,-36,182,214,-128,0],
+  "Hold line":[0,0,0,28,0,0]
+}
+const drivingMarks=[-250,-110,0,115,215,320]
 function drivingLine(name,x){
-  const paths={
-    "Cover inside":[0,174,195,150,0,0],
-    "Dive inside":[0,24,209,196,-46,0],
-    "Late apex":[0,-135,-158,20,131,0],
-    "Late brake":[0,-52,-112,141,48,0],
-    "Wet line":[0,-114,-138,-106,-54,0],
-    "Attack apex":[0,-70,64,178,-68,0],
-    "Carry speed":[0,-92,-55,108,-94,0],
-    "Push exit":[0,94,153,76,-150,0],
-    "Full send":[0,-132,50,180,-155,0],
-    "Last gamble":[0,-36,182,214,-128,0],
-    "Hold line":[0,0,0,28,0,0]
-  }
-  const points=paths[name==="Aero flap"?"Carry speed":name==="Torque vector"?"Late apex":name]
-  const marks=[-250,-110,0,115,215,320]
-  if(!points||x<=marks[0]||x>=320)return 0
-  const i=marks.findIndex(m=>m>x)
-  const u=(x-marks[i-1])/(marks[i]-marks[i-1])
+  const points=drivingPaths[name==="Aero flap"?"Carry speed":name==="Torque vector"?"Late apex":name]
+  if(!points||x<=drivingMarks[0]||x>=320)return 0
+  const i=drivingMarks.findIndex(m=>m>x)
+  const u=(x-drivingMarks[i-1])/(drivingMarks[i]-drivingMarks[i-1])
   return points[i-1]+(points[i]-points[i-1])*u*u*(3-2*u)
 }
 
+function rivalDrivingOffset(track,driver,pos){
+  const turn=tracks[track].turns[driver.next-1]
+  return turn?turn.direction*drivingLine(driver.message,pos-turn.start)*.52:0
+}
+// React to lateral speed on the already-rendered driving line. A gentle
+// correction or ordinary passing projection is not a tire-smoking swerve.
+function rivalVisualPose(s,id,blend,reduced,pos){
+  const outcome=rivalTractionPose(s,id,blend,reduced)
+  if(outcome||reduced)return outcome
+  const d=s.rivals[id-1], car=s.cars[id]
+  if(car.phase==="finished")return null
+  const travel=car.speed/scale
+  const shift=rivalDrivingOffset(s.track,d,pos+travel/2)-rivalDrivingOffset(s.track,d,pos-travel/2)
+  const speed=Math.abs(shift)
+  const strength=Math.max(0,Math.min(1,(speed-10)/17))
+  if(strength===0)return null
+  const direction=Math.sign(shift)
+  return {swerve:true,direction,yaw:direction*.64*strength,
+    haze:.83*strength,plume:(car.tick-1+blend)*.13}
+}
 function maneuver(s,pos,progress,side){
   const p=s.cars[0],name=s.message
   const turn=tracks[s.track].turns[s.next-1]
@@ -2783,8 +2820,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   const blend=mode==="race"?elapsed/100:1
   const ahead=s.cars.map((c,id)=>{
     const before=previousCars[id].position
-    return {id,gap:(before+(c.position-before)*blend)/scale-pos,
-      pose:id&&!preview?rivalTractionPose(s,id,blend,reduced):null}
+    const at=(before+(c.position-before)*blend)/scale
+    return {id,gap:at-pos,pose:id&&!preview?rivalVisualPose(s,id,blend,reduced,at):null}
   }).slice(1).sort((a,b)=>b.gap-a.gap)
   if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
   else {
@@ -2828,15 +2865,14 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     const f=depth/(depth+Math.max(0,gap)+14)
     const near=clamp((44-gap)/59)
     const sweep=near*near*(3-2*near)
-    const r=s.rivals[id-1], t=turns[r.next-1]
-    const offset=t?t.direction*drivingLine(r.message,pos+gap-t.start)*.52:0
+    const r=s.rivals[id-1]
+    const offset=rivalDrivingOffset(s.track,r,pos+gap)
     const lane=(s.cars.length>3?86+Math.floor(r.identity/2)%3*92:137)*f+520*sweep
     const shift=offset*f*(1-sweep)
     const rx=center(f)+shift+laneSide(id)*lane, ry=horizon+height*f+12*sweep
     if(!preview&&!reduced&&gap>=0&&gap<105){
       const car=s.cars[id]
-      if(pose?.spin)wheelParticles(rx,ry,f,particlePhase+id*.43,"smoke",pose.direction)
-      else if(car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
+      if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
         wheelParticles(rx,ry,f,particlePhase+id*.43,"spray")
     }
     rival(rx,ry,2.6*f+1.6*sweep,id,false,pose)
@@ -2914,6 +2950,53 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     shade.addColorStop(0,"#120e25ed")
     shade.addColorStop(1,"#120e2500")
     box(0,0,425,360,shade)
+  }
+}
+
+// Track the identity of each passed rival so rank flicker cannot make a combo.
+function playerPassTracker(units){
+  let rivals=[], recent=new Map(), latest=-Infinity, lastTick=0, doubled=false
+  const gap=(cars,i)=>cars[0].position-cars[i].position
+  return {
+    reset(cars){
+      rivals=cars.slice(1).map((_,i)=>({armed:gap(cars,i+1)<=-3*units,ahead:null}))
+      recent=new Map()
+      latest=-Infinity
+      doubled=false
+      lastTick=cars[0].tick
+    },
+    observe(cars){
+      const tick=cars[0].tick
+      if(tick<=lastTick||cars[0].phase==="finished")return
+      lastTick=tick
+      for(const [id,at] of recent)if(tick-at>18)recent.delete(id)
+      if(!recent.size)doubled=false
+      let fresh=false
+      for(let i=1;i<cars.length;i++){
+        const r=rivals[i-1]
+        if(!r||cars[i].phase==="finished")continue
+        const d=gap(cars,i)
+        if(d<=0)r.ahead=null
+        if(d<=-3*units)r.armed=true
+        if(!r.armed||d<=0)continue
+        r.ahead??=tick
+        if(d<3*units||tick-r.ahead<4)continue
+        r.armed=false
+        if(tick<20||d>52*units||recent.has(i))continue
+        recent.set(i,tick)
+        fresh=true
+      }
+      if(!fresh)return
+      if(recent.size>=2&&!doubled){
+        doubled=true
+        latest=tick
+        return "double"
+      }
+      if(tick-latest>=16){
+        latest=tick
+        return "pass"
+      }
+    }
   }
 }
 
@@ -3005,6 +3088,9 @@ const cuePatterns={
   spin:[["noise",3100,1030,.25,.29],["triangle",440,135,.13,.24]],
   pass:[["triangle",420,550,.14,.13],["sine",655,780,.1,.15,.11]],
   tiresCatch:[["noise",2180,1120,.105,.09],["sine",115,95,.055,.10,.018]],
+  comicPass:[["triangle",392,600,.145,.12],["sine",784,930,.095,.16,.08]],
+  comicDouble:[["triangle",392,490,.15,.12],["triangle",523,660,.14,.12,.08],["square",784,1047,.075,.19,.16]],
+  comicDive:[["noise",820,2200,.15,.12],["triangle",225,480,.10,.135,.04]],
   rivalHorn:[["square",351,337,.12,.17],["triangle",442,418,.16,.19],["triangle",351,326,.078,.115,.22]],
   behind:[["triangle",345,237,.11,.17]],
   lap:[["triangle",510,570,.14,.12],["sine",680,810,.13,.16,.12]],
@@ -3629,7 +3715,8 @@ let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
 let cameraKick, feedbackUntil=0, feedbackText="", pulseTimer, rankEventTick=-50
 let confirmedPlace=0, observedPlace=0, placeSince=0
-const rivalPasses=rivalPassTracker(scale)
+const rivalPasses=rivalPassTracker(scale), playerPasses=playerPassTracker(scale)
+let comicTimer
 const stillFx={power:0,lift:0,draft:0,slip:0,steering:0}
 const $pulse=$("racePulse")
 const guide=$("guide")
@@ -3992,7 +4079,27 @@ function pulseRace(kind,message="",shake=0){
     {transform:"translate("+(-shake*.66)+"px,-1px) scale(1.012)"},{transform:"translate(0,0)"}
   ],{duration:225,easing:"ease-out"})
 }
+function clearRaceComic(){
+  clearTimeout(comicTimer)
+  const pop=$("raceComic")
+  pop.getAnimations?.().forEach(animation=>animation.cancel())
+  pop.hidden=true
+}
+function showRaceComic(kind){
+  const pop=$("raceComic"), style=kind==="double"?"Double":kind==="dive"?"Dive":"Pass"
+  clearTimeout(comicTimer)
+  pop.hidden=false
+  pop.dataset.kind=kind
+  pop.textContent=kind==="double"?"DOUBLE OVERTAKE!":kind==="dive"?"RISKY DIVE!":"OVERTAKE!"
+  if(!preferences.reduce){
+    pop.getAnimations?.().forEach(animation=>animation.cancel())
+    pop.animate?.([{scale:".78",opacity:.4},{scale:"1.09",opacity:1,offset:.46},{scale:"1",opacity:1}],{duration:270,easing:"ease-out"})
+  }
+  audio?.feedback("comic"+style)
+  comicTimer=setTimeout(clearRaceComic,kind==="double"?1350:1050)
+}
 function resetRaceFeedback(){
+  clearRaceComic()
   clearTimeout(pulseTimer)
   delete $pulse.dataset.kind
   startLamps.hidden=true
@@ -4268,6 +4375,7 @@ function begin(){
   mode="grid"
   confirmedPlace=observedPlace=rank(state)
   rivalPasses.reset(state.cars)
+  playerPasses.reset(state.cars)
   placeSince=0
   rankEventTick=-50
   resetRaceFeedback()
@@ -4306,7 +4414,9 @@ function select(i){
   showGrip()
   mode="race"
   syncAudio()
-  audio?.card(tactic.name)
+  const riskyDive=/^(Dive inside|Shoot the Gap)$/i.test(tactic.name)&&/^(Medium|High|Extreme) risk$/i.test(tactic.risk)
+  if(riskyDive)showRaceComic("dive")
+  else audio?.card(tactic.name)
   const change=state.grip-grip
   const chargeChange=state.charge-charge
   const gripNote=change?" · "+(change>0?"+":"")+change+" grip":""
@@ -4332,6 +4442,7 @@ function tick(){
   if(state.grip!==lastGrip)showGrip()
   const p=state.cars[0], panel=$("panel")
   if(state.out&&mode==="race"){
+    clearRaceComic()
     mode="crash"
     audio?.feedback("spin")
     pulseRace("warn","Lost control",4)
@@ -4363,6 +4474,7 @@ function tick(){
     }
     renderRaceDebrief(panel,currentLog)
   }else if(p.phase==="decision"){
+    clearRaceComic()
     mode="decision"
     syncAudio()
     audio?.feedback("prompt")
@@ -4386,7 +4498,10 @@ function tick(){
     panel.hidden=false
     maybeShowSituationTip(straight,context,gap,choices)
   }else if(mode==="race"){
-    if(rivalPasses.observe(state.cars)!==undefined)audio?.feedback("rivalHorn")
+    const playerPass=playerPasses.observe(state.cars)
+    const rivalPass=rivalPasses.observe(state.cars)
+    if(playerPass)showRaceComic(playerPass)
+    else if(rivalPass!==undefined)audio?.feedback("rivalHorn")
     const lap=currentLap(p.position), oldLap=currentLap(previousCars[0].position)
     if(!recovering&&state.recovery){
       audio?.feedback("spin")
@@ -4405,13 +4520,13 @@ function tick(){
       confirmedPlace=position
       if(p.tick>23&&p.tick-rankEventTick>20&&!state.recovery&&performance.now()>=feedbackUntil-650){
         rankEventTick=p.tick
-        if(gained)audio?.feedback("pass")
         pulseRace(gained?"gain":"choice",(gained?"Position gained":"Position lost")+" · P"+position)
       }
     }
   }
 }
 function resetRacePulseOnFinish(){
+  clearRaceComic()
   clearTimeout(pulseTimer)
   delete $pulse.dataset.kind
   feedbackUntil=0
