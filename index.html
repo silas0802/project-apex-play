@@ -4133,6 +4133,7 @@ $("programGuide").onclick=()=>$("grip").click()
 $("optionsLogs").onclick=()=>{optionsDialog.close();openLogs()}
 $("optionsGuide").onclick=()=>{optionsDialog.close();$("grip").click()}
 function desktopQuit(){
+  if(location.protocol==="apex:")return window.close()
   $("programNotice").textContent="Close this browser tab to quit."
   $("programNotice").hidden=false
 }
@@ -4378,6 +4379,9 @@ $("pauseButton").onclick=()=>{
   pauseMenu.showModal()
   syncAudio()
 }
+if(location.protocol==="apex:")addEventListener("blur",()=>{
+  if(!$("pauseButton").hidden&&!document.querySelector("dialog[open]"))$("pauseButton").click()
+})
 pauseMenu.onclose=()=>{last=performance.now();syncAudio()}
 $("resumeRace").onclick=()=>pauseMenu.close()
 $("pauseOptions").onclick=()=>$("optionsButton").click()
