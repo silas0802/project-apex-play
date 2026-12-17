@@ -3254,7 +3254,24 @@ function windshieldClearance(model,pose,x,y,k){
   return top-bottom-1
 }
 
-function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
+function interpolatedPosition(car,before,blend){
+  const origin=before?.position??car.position
+  return origin+(car.position-origin)*blend
+}
+// Position, traffic gap and the actual silhouettes all use one frame.
+// Official results (including finish-line ties) still belong to rank().
+function cockpitFrame(s,blend,running){
+  const positions=s.cars.map((car,id)=>interpolatedPosition(car,previousCars[id],blend))
+  let place=running?1:rank(s),nearest=Infinity
+  for(let id=1;id<positions.length;id++){
+    const gap=positions[id]-positions[0]
+    if(running&&gap>0)place++
+    if(Math.abs(gap)<Math.abs(nearest))nearest=gap
+  }
+  return {positions,place,nearest}
+}
+
+function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snapshot=null){
   // Use one canonical phase so equivalent loops have the same depth ties.
   roadFlow%=roadTexturePeriod
   const {turns,race}=tracks[s.track]
@@ -3325,9 +3342,9 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   passingTick=tick
   const spaces=[],forecast=passLaneForecast(s,pos,fx,blend),visualTick=tick-1+blend
   const ahead=s.cars.slice(1).map((c,i)=>{
-    const id=i+1,before=previousCars[id].position
-    const at=(before+(c.position-before)*blend)/scale
-    const gap=at-pos
+    const id=i+1
+    const at=(snapshot?.positions[id]??interpolatedPosition(c,previousCars[id],blend))/scale
+    const gap=snapshot?(snapshot.positions[id]-snapshot.positions[0])/scale:at-pos
     if(gap>115||gap<-125)delete passingSides[id]
     const previous=passingSides[id]
     const space=rivalPassSpace(s,id,fx.lane,previous?.side,forecast)
@@ -3341,13 +3358,17 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     }
     spaces[id]=space
     const pose=preview?null:rivalVisualPose(s,id,blend,reduced,at)
-    const distanceToCamera=depth+gap+14
-    const f=depth/Math.max(depth/5,distanceToCamera)
+    // Give the very near cars enough perspective to leave the windshield
+    // through the edge or dashboard before their noses fall behind us.
+    // Through the rest of the road use the original perspective.
+    const z=Math.max(0,gap),near=preview?0:clamp(1-z/48)**2
+    const distanceToCamera=depth+z+14-(depth*.8+14)*near
+    const f=depth/distanceToCamera
     const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
     const model=rivalModels[s.rivals[id-1].identity%rivalModels.length]
-    const clearance=gap<0?windshieldClearance(model,pose,rx,ry,rivalScale*f):-1
+    const clearance=gap<48?windshieldClearance(model,pose,rx,ry,rivalScale*f):-1
     const route=mirrorRoute(id,gap,clearance,space.side,preview)
-    const windshield=!spin&&!route&&distanceToCamera>depth/5&&clearance<=0
+    const windshield=!spin&&gap>0&&clearance<=0
     // Once visible, a reflection moves only with the longitudinal gap, not
     // momentary steering or a new candidate entering the side mirror.
     const mirror=Boolean(route),mirrorSide=route?.side??space.side
@@ -3460,7 +3481,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   label(preview||s.out?"000":String(car.speed).padStart(3,"0"),320,293,28,"#fbf2cc")
   label("KM/H",378,286,10)
   label("MAX "+s.maxSpeed,378,298,8,"#ffbd89")
-  label("P"+rank(s),260,290,16,"#ffdfb3")
+  label("P"+(snapshot?.place??rank(s)),260,290,16,"#ffdfb3")
   ctx.restore()
   ctx.beginPath()
   ctx.arc(320,370,135,Math.PI,Math.PI*2)
@@ -5596,13 +5617,14 @@ function frame(now){
   const surface=turns.find(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
   const corner=!!surface
   // The cockpit and rivals must interpolate from the same world snapshot.
-  const previousPosition=previousCars[0].position
-  const pos=(running?previousPosition+(p.position-previousPosition)*elapsed/100:p.position)/scale
-  const fx=maneuver(state,pos,running?elapsed/100:1,rivalSide)
+  const blend=running?elapsed/100:1
+  const cockpit=cockpitFrame(state,blend,running)
+  const pos=cockpit.positions[0]/scale
+  const fx=maneuver(state,pos,blend,rivalSide)
   const thinking=mode==="decision"&&!document.querySelector("dialog[open]")
   audio?.update(p.speed/scale,(running||thinking||mode==="crash")&&!document.hidden&&crashMs<975,
     thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1,running&&surface?.road<0)
-  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100)
+  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100,cockpit)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
     if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+(hybridCapacity(state)?"Charge "+state.charge+"/"+hybridCapacity(state)+"<br>":"")+state.build.filter(id=>partClass(id)===2).map(id=>{
@@ -5620,8 +5642,8 @@ function frame(now){
       $("cue").textContent=severity+" "+direction+" · "+
         (remaining>0?distanceMeters(remaining):"IN TURN")
     }
-    const gap=nearestRaceGap(state.cars)
-    const place=rank(state)
+    const gap=cockpit.nearest
+    const place=cockpit.place
     const gapLabel=Number.isFinite(gap)?distanceMeters(gap/scale):null
     const danger=season?.elimination&&place===state.cars.length&&mode!=="end"
     const raceStatus=danger
