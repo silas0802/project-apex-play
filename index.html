@@ -1500,11 +1500,11 @@ const parts = [
   ["Stability kit","Halve recovery time after a spin."],
   ["Underdog","Extra acceleration when running at the back."],
   ["Cooling ducts","Hold line and Cool tires restore 2 grip."],
-  ["Electric boost","Straight · 1.6 s of safe boost."],
-  ["Grip injector","Straight · Restore 2 grip without lifting."],
-  ["Aero flap","Once per lap · Safe entry up to 48 km/h above the limit, plus a fast exit."],
-  ["Torque vector","Corner · Safe entry and a powerful exit."],
-  ["Sprint cell","Straight · Spend 1 grip for 2 s of safe maximum thrust."],
+  ["Electric boost","Straight · 1.6 s of boost. Can lose traction."],
+  ["Grip injector","Straight · Lift briefly to recover 2 grip."],
+  ["Aero flap","Once per lap · Cushions a fast entry and adds exit pull, but can still spin."],
+  ["Torque vector","Corner · Powerful exit with a chance of spinning."],
+  ["Sprint cell","Straight · Spend 1 grip for 2 s of maximum thrust. Can lose traction."],
   ["Tall gearing","+25 km/h top speed. Stacks with Low drag."],
   ["Low drag","+15 km/h top speed and stronger pull above 215 km/h."],
   ["High-flow intake","Stronger acceleration between 180 and 215 km/h."],
@@ -1563,7 +1563,7 @@ const runTactics = [
   {id:"cool-entry", name:"Cool Entry",
     detail:"Dry corner with low grip: enter 12 km/h slower than Hold Line to recover 2 grip. Standard attack returns with traction or Cooling ducts."},
   {id:"wet-exit", name:"Wet Exit",
-    detail:"Damp corner with at least 2 grip: give up the faster entry for a safe entry and faster exit. Spends 1 grip."},
+    detail:"Damp corner with at least 2 grip: trade entry speed and 1 grip for a faster exit, with a spin risk."},
   {id:"short-burst", name:"Short Burst",
     detail:"On a tactical straight, chasing within 75 fields with at least 2 grip: stronger pull for 0.8 seconds instead of 1.8. Spends 1 grip."}
 ]
@@ -1628,6 +1628,7 @@ function eliminationRace(cup               ){
   const seed=(cup.seed+cup.round*7919)%1000000
   const grid=start(seed,seasonParts(cup),eliminationCircuit(cup))
   grid.tireManagement=cup.elimination
+  grid.legacySpecials=cup.calendarVersion===undefined
   grid.credited=cup.credited??{}
   grid.ladder=cup.elimination&&cup.ladder===true
   grid.careerBuild=cup.elimination&&!legacyKit(cup.starterPart)&&cup.careerBuild?normalizeGarageBuild(cup.careerBuild):null
@@ -1656,9 +1657,9 @@ function driver(build         =[],track=0) {
     credited:{}              ,raceEncounters:{}              ,moves:{}                         ,
     charge:0,overRev:0,tow:false,holdSpeed:false,controlled:false,drifting:false,aggressive:false,nearbySpin:false,spinSpeed:0,spinPull:0,spinTicks:0,
     identity:-1, stance:"Balanced", lastChoice: -1, entrySpeed: 0,
-    track,tireManagement:false,ladder:false,pacePull:0,labTactic:null                  ,runTactic:null                  ,build:[...build], used:[]            , aeroLap:-1, protectedEntry:false,
+    track,tireManagement:false,legacySpecials:false,ladder:false,pacePull:0,labTactic:null                  ,runTactic:null                  ,build:[...build], used:[]            , aeroLap:-1, protectedEntry:false,
     straights: 0, boost: 0, boostTicks: 0, exitPull: 0,
-    next: 0, grip: build.includes(3)?4:3, entryGrip: 3, target: 260, recovery: 0,
+    next: 0, grip: build.includes(3)?4:3, entryGrip: 3, entryRisk: 0, target: 260, recovery: 0,
     message: "", until: 0, out: false
   }
 }
@@ -1877,6 +1878,36 @@ function aeroTarget(s      ,id       ){
   }
   return Math.min(speed,target)
 }
+// Extra cards trade something for their upside. Push cards retain the
+// existing seeded traction roll, including any ordinary entry-speed danger.
+const bigSpecials=new Set(["Split the Gap","Double Overtake","Shoot the Gap","Empty the Tank","Redline","Slingshot","Sprint cell"])
+function tuneSpecial(s      ,card       )       {
+  if(card.name==="Controlled Spin"||card.name==="Short Burst"||card.name==="Cool Entry")return card
+  if(card.name==="Charge Up")return {...card,grip:s.grip}
+  if(card.name==="Manage the Gap"||card.name==="Grip injector"){
+    return {...card,boost:-2,ticks:12,failure:0,risk:"Safe",detail:"Lift for 1.2 s · Recover grip"}
+  }
+  if("speed" in card&&["Leave Room","Settle the Car","Take the Dry Line","Straighten Through","Regenerative Braking","Settle chassis"].includes(card.name)){
+    const speed=Math.min(card.speed,tracks[s.track] .limit(s.next)-12)
+    return {...card,speed,exitPull:0,risk:"Safe",detail:
+      card.name==="Regenerative Braking"?speed+" km/h · +"+card.chargeGain+" charge":
+      speed+" km/h · Recover grip"}
+  }
+  const hefty=bigSpecials.has(card.name)||(card.name==="Discharge"&&s.charge>=3)
+  const turn=tracks[s.track] .turns[s.next]
+  const damp="speed" in card&&turn?turn.road+cornerGripOffset(s,turn)<0:false
+  const thin=s.grip<=1||(damp&&s.grip<=2)
+  const floor=thin?(hefty?.55:.25):(hefty?.25:.08)
+  const tier=(chance       )=>chance>=.5?"High risk":chance>=.25?"Medium risk":"Low risk"
+  if(!("speed" in card)){
+    const failure=Math.max(floor,card.failure)
+    return {...card,failure,specialRisk:failure,risk:tier(failure)}
+  }
+  const protectedEntry=card.system===12||card.name==="Drift"
+  const ordinary=riskAt(s.next,card.speed,s.grip+(card.entryBonus??0)+cornerGripOffset(s,turn ),s.track)
+  return {...card,specialRisk:floor,risk:!protectedEntry&&ordinary.failure>=floor?ordinary.label:tier(floor)}
+}
+
 function options(s      ,id=0)         {
   const {turns,limit,race}=tracks[s.track]
   const list         =standardOptions(s,id)
@@ -1918,6 +1949,11 @@ function options(s      ,id=0)         {
       list.push({...common,boost,ticks,failure:0,detail:boost?"Boost · "+ticks/10+" s":"Restore grip",
         grip:system===11?Math.min(gripLimit(s),s.grip+2):system===14?s.grip-1:s.grip})
     }
+  }
+  if(id===0&&!s.legacySpecials)for(let i=0;i<list.length;i++){
+    const card=list[i]
+    if(card.scenario||card.component||card.system!==undefined||card.name==="Wet Exit")
+      list[i]=tuneSpecial(s,card)
   }
   return list
 }
@@ -1995,6 +2031,7 @@ function commitTactic(s        ,d        ,id        ,choice        ) {
     d.target=pick.speed
     d.exitPull=pick.exitPull
     d.protectedEntry=pick.system===12||pick.name==="Drift"
+    d.entryRisk=pick.specialRisk??0
     d.controlled=pick.name==="Controlled Spin"
     d.drifting=pick.name==="Drift"
     d.aggressive=choice===2&&pick.speed>limit(d.next)
@@ -2103,11 +2140,12 @@ function driveTick(s       ,choice        )        {
       d.entrySpeed=speed
       const risk=riskAt(index,speed,d.entryGrip,s.track)
       const roll=cornerRoll(s.seed,(d.identity+1)*1000+index)
-      if(d.controlled||(!d.protectedEntry && roll<risk.failure)){
-        d.out=!d.controlled&&roll<risk.retirement
+      if(d.controlled||roll<Math.max(d.entryRisk??0,d.protectedEntry?0:risk.failure)){
+        d.out=!d.controlled&&!d.protectedEntry&&roll<risk.retirement
         d.spinSpeed=d.careerBuild?.wheels.id==="drift"?Math.max(24,Math.floor(speed*.65)):24
         if(id!==0&&!d.out&&Math.abs(player.position-car.position)<=110*scale)n.nearbySpin=true
         if(!d.out)spinReward(d,false)
+        if(d.entryRisk)d.tow=false
         d.recovery=spinRecoveryTicks(d)
         d.exitPull=0
         d.target=limit(index)
@@ -2373,7 +2411,9 @@ function debriefPart(log        ,d         ){
   if(!build)return
   if(d.tactic==="Controlled Spin"&&d.outcome==="spin")return "Spin Drive triggered a recovery launch."
   if(d.tactic==="Corner Draft"&&d.outcome==="clean")return "Curved Spoiler added exit pull."
-  if(d.tactic==="Discharge")return "Released "+d.chargeBefore+" charge for extra pull."
+  if(d.tactic==="Discharge")return d.outcome==="lost traction"
+    ?"Spent "+d.chargeBefore+" charge, but lost traction."
+    :"Released "+d.chargeBefore+" charge for extra pull."
   if(d.tactic==="Charge Up")return "Stored one charge for Discharge."
   if(build.engine?.id==="hybrid"&&d.chargeBefore!==undefined&&d.chargeAfter!==undefined){
     if(d.tactic==="Hold line"&&d.chargeAfter>d.chargeBefore)
@@ -4704,6 +4744,14 @@ function decisionBadge(o,index){
   return `<span class="decisionBadge">${added?"New":"Boosted"} · ${sources.join(" + ")}</span>`
 }
 function riskText(o){
+  if(o.specialRisk){
+    const percent=Math.round(o.specialRisk*100)
+    if(!("speed" in o))return o.risk+" · "+percent+"% traction loss"
+    const turn=venue().turns[state.next]
+    const normal=riskAt(state.next,o.speed,state.grip+(o.entryBonus??0)+cornerGripOffset(state,turn),state.track)
+    if(o.system===12||o.name==="Drift"||o.specialRisk>=normal.failure)
+      return o.risk+" · "+percent+"% spin risk"
+  }
   if(!("speed" in o)||o.risk==="Safe"||o.name==="Controlled Spin")return o.risk
   const margin=state.grip+(o.entryBonus??0)+cornerGripOffset(state,venue().turns[state.next])+venue().turns[state.next].road-(o.speed-venue().limit(state.next))/scale
   const reason=margin>0?margin+" grip spare":margin===0?"At grip limit":"Over grip limit"
