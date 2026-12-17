@@ -778,12 +778,12 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 #choices .decision-risk[data-level="1"]{color:#565522}
 #choices .decision-risk[data-level="2"]{color:#7d3b15}
 #choices .decision-risk[data-level="3"],#choices .decision-risk[data-level="4"]{color:#8f1b1b}
-#choices .decision-speed svg{width:1.6em;height:1.1em}
-#choices .speed-needle{transform-origin:12px 14px}
+#choices .decision-speed svg{width:2.55em;height:1.7em}
+#choices .risk-mark{width:1.65em;height:1.65em}
 #choices .decision-speed .entry-label{display:inline;margin:0 .25em 0 0;font:inherit;font-size:.72em;text-transform:uppercase}
 #choices .decision-speed sub{font-size:.77em;vertical-align:baseline;margin-left:.23em}
-#choices .risk-bars{display:inline-flex;align-items:end;gap:2px;height:.9em}
-#choices .risk-bars i{width:.3em;border:1px solid currentColor;height:33%;border-radius:1px}
+#choices .risk-bars{display:inline-flex;align-items:end;gap:2px;height:1.15em;transform:skewX(-12deg);margin-inline:2px}
+#choices .risk-bars i{width:.4em;border:1px solid currentColor;height:33%;border-radius:1px}
 #choices .risk-bars i:nth-child(2){height:52%}
 #choices .risk-bars i:nth-child(3){height:74%}
 #choices .risk-bars i:nth-child(4){height:100%}
@@ -848,21 +848,28 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
   letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;
 }
 .decision-main .decision-origin{color:#29584a}
-.decision-outcome{display:flex;flex-wrap:wrap;gap:2px 5px}
+.decision-outcome{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px}
 .decision-outcome:not(:has(small:not(:empty))){display:none}
 #panel #choices .decision-main small{
   display:inline;color:#523c32;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
 }
-#panel #choices .decision-main .after:not(:empty){font-weight:800;color:#38231b}
+#panel #choices .decision-main .after:not(:empty),.grip-change{display:inline-flex;align-items:center}
+.grip-change.gain{color:#00683e}
+.grip-change.loss{color:#b02016}
+.grip-tire{width:32px;height:25px}
+.grip-arrow{width:14px;height:19px}
+.loss .grip-arrow{transform:rotate(180deg)}
 #panel #choices .decision-main small:empty{display:none}
-.decision-effect:not(:empty) + .after:not(:empty)::before{content:"";display:inline-block;width:3px;height:3px;background:#a27f69;border-radius:50%;margin:0 5px 2px 0}
 #choices .decision-main + .decision-indicators{
   grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
-  gap:4px;margin:0;padding-top:5px;flex-wrap:nowrap;border-top:1px solid #71503735;
+  gap:4px;margin:0;padding-top:5px;flex-wrap:wrap;border-top:1px solid #71503735;
 }
 #choices .decision-main + .decision-indicators :is(.decision-speed,.decision-risk){padding:0;border:0;min-height:18px}
 #panel #choices .decision-main + .decision-indicators .entry-label{font-size:.72em;color:#684739}
-#choices .decision-main + .decision-indicators .decision-risk{margin-left:auto;background:#29170d0b;padding:2px 4px;white-space:nowrap}
+#choices .decision-main + .decision-indicators .decision-risk{margin-left:auto;white-space:nowrap}
+@media (min-aspect-ratio:1/1) and (max-width:980px){
+  #panel #choices .decision-main + .decision-indicators .entry-label{display:none}
+}
 @media (max-aspect-ratio:1/1){
   #panel:has(.decision-head){left:0;bottom:auto;width:100%;translate:none;border-inline:0;padding:9px 10px 11px}
   .decision-head + #choices,.decision-head + #choices:has(.pick:nth-child(4)),.decision-head + #choices[data-dense=true]{grid-template-columns:minmax(0,1fr);gap:5px}
@@ -4896,7 +4903,26 @@ function showGrip(){
 }
 function gripChange(after){
   const delta=after-state.grip
-  return delta===0?"":(delta>0?"+":"−")+Math.abs(delta)+" grip"
+  if(!delta)return ""
+  const label=(delta>0?"+":"−")+Math.abs(delta)+" grip"
+  const arrow=`<svg class="grip-arrow" viewBox="0 0 16 21">
+    <path d="M1 10 8 1l7 9h-4v9H5v-9Z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M4 9 8 4l4 5H9v7H7V9Z" fill="${delta>0?"#62f49b":"#ff8065"}"/>
+  </svg>`
+  return `<span class="grip-change ${delta>0?"gain":"loss"}" role="img" aria-label="${label}" title="${label}">
+    <svg aria-hidden="true" viewBox="0 0 36 28" class="grip-tire">
+      <path d="M4 11h10M0 16h11M4 21h9" stroke="#ad7042" stroke-width="2"/>
+      <g transform="skewX(-10)">
+        <rect x="10" y="1" width="27" height="26" rx="11" fill="#211c24"/>
+        <path d="M14 6l5-3h6l-4 3m-9 5 4-3h5l-2 3m-7 5 3-3h4v3m-5 5 2-3h3l1 3" fill="#66646b"/>
+        <ellipse cx="27" cy="14" rx="9" ry="12" fill="#302b31" stroke="#151117" stroke-width="2"/>
+        <path d="M20 12C21 3 30 0 33 9M22 21q6 7 11-2" fill="none" stroke="#ffc143" stroke-width="2"/>
+        <ellipse cx="27" cy="14" rx="5.6" ry="7" fill="#151117" stroke="#ebe4d6" stroke-width="1.7"/>
+        <path d="M27 7v7l-4 5m8 0-4-5-5-2m5 2 5-2" stroke="#c3c4ca" stroke-width="2"/>
+        <circle cx="27" cy="14" r="2" fill="#ff9b2c"/>
+      </g>
+    </svg>${arrow.repeat(Math.abs(delta))}
+  </span>`
 }
 // Highlight decision-specific effects. Continuous pace bonuses belong in the HUD.
 function decisionBadge(o,index){
@@ -4944,17 +4970,29 @@ function decisionIndicators(o){
   const hasSpeed=Number.isFinite(o.speed)
   const risk=riskText(o).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
   const level=o.risk.startsWith("Extreme")?4:o.risk.startsWith("High")||o.risk.startsWith("Spin")?3:o.risk.startsWith("Medium")?2:o.risk.startsWith("Low")?1:0
-  const mark=level===0?"✓":o.risk.startsWith("Spin")?"↻":level>=3?"!":""
+  const mark=level===0
+    ? '<path fill="#18704d" d="M2 4 12 1l10 3v7q0 8-10 12Q2 19 2 11Z"/><path fill="#3ba774" d="M5 6l7-2v15q-7-4-7-9Z"/><path stroke="#fff9cd" stroke-width="3" fill="none" d="m6 11 4 4 8-8"/>'
+    : o.risk.startsWith("Spin")
+    ? '<circle cx="12" cy="12" r="11" fill="#982d22"/><path d="M18 11a6 6 0 1 0-3 6" fill="none" stroke="#fff2cf" stroke-width="3"/><path d="M13 10h10l-5 6Z" fill="#fff2cf"/>'
+    : `<path d="M12 2 23 21H1Z" stroke="#43251c" stroke-width="2" stroke-linejoin="round" fill="${level>=3?"#ed4934":"#ffbc32"}"/><path fill="#321b12" d="M10 8h4l-1 7h-2Zm.5 8h3v3h-3Z"/>`
   const speedLabel=hasSpeed?"Target corner entry speed: "+o.speed+" km/h":""
   return `<span class="decision-indicators">
-    ${hasSpeed?`<span class="decision-speed" role="img" aria-label="${speedLabel}" title="${speedLabel}"><svg aria-hidden="true" viewBox="0 0 24 16"><path d="M2 14a10 10 0 0 1 20 0M5 10l2 1m5-7v2m7 4-2 1" fill="none" stroke="currentColor"/><path d="M12 14H20" class="speed-needle" style="transform:rotate(${-180+180*Math.max(0,Math.min(1,o.speed/320))}deg)" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/></svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
-    <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><span class="risk-mark" aria-hidden="true">${mark}</span><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
+    ${hasSpeed?`<span class="decision-speed" role="img" aria-label="${speedLabel}" title="${speedLabel}"><svg aria-hidden="true" viewBox="0 0 36 24">
+      <path d="M1 22v-3a17 17 0 0 1 34 0v3Z" fill="#261d21"/>
+      <path d="M5 19a13 13 0 0 1 21-10" fill="none" stroke="#ffe0a2" stroke-width="4" stroke-dasharray="4 1.5"/>
+      <path d="M27 10q4 4 4 9" fill="none" stroke="#ff5333" stroke-width="4"/>
+      <path d="M16 17 32 19 16 21Z" fill="#ff613b" transform="rotate(${-180+180*Math.max(0,Math.min(1,o.speed/320))} 18 19)"/>
+      <circle cx="18" cy="19" r="3" fill="#fff2cd" stroke="#241921"/>
+    </svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
+    <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
   </span>`
 }
 function decisionEffect(o){
   const detail=Number.isFinite(o.speed)?o.detail.replace(new RegExp("^"+o.speed+" km/h(?:\\s*·\\s*|$)"),""):o.detail
   const text=(o.system===12?"1×/lap":o.system?"1×":"")
-  return [text,distancesInText(detail)].filter(Boolean).join(" · ")
+  // Entry-only grip bonuses are separate from the tire balance.
+  const effects=detail.split(" · ").filter(s=>!/^(?:(?:Recover|Restore) )?(?:\+?\d+ )?grip$/i.test(s))
+  return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
 function renderDecisionCard(o,i){
   const effect=decisionEffect(o),grip=gripChange(o.grip)
