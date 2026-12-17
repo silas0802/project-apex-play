@@ -67,11 +67,6 @@ dialog .primary{font-size:15px}
 .parts span{display:block;text-transform:none;font:normal 1.16cqw/1.35 Arial;letter-spacing:0;margin-top:.7em}
 #choices{flex-wrap:wrap}
 #choices .pick{flex:1 1 29%}
-#choices .system{border-color:#ffcb54;color:#ffcb54}
-#choices:has(.system) .pick{padding:.35em;font-size:1.04cqw}
-#choices:has(.system) small{display:inline-block;font-size:.98cqw;margin:.24em .28em}
-#choices:has(.system) .pick small:first-child{display:block}
-@media(max-aspect-ratio:1/1){#choices:has(.system) .pick,#choices:has(.system) small{font-size:2.6vw}}
 #loadout{position:absolute;right:3%;top:20%;background:#100e26e6;padding:.5em .9em;font:700 1.05cqw/1.6 monospace;color:#ffcf65;text-align:right}
 @media(max-aspect-ratio:1/1){#panel.shop{bottom:auto;width:100%;left:0}.parts{flex-direction:column}.parts button,.parts span,.parts small,#panel.shop h2{font-size:3vw}}
 #intro h1{text-transform:uppercase}
@@ -453,28 +448,6 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
 
 .workshop-tray[data-part-count="6"] .tray-label{display:none}
 .workshop-spec .effect{font:600 1em/1.35 Arial;text-transform:none}
-#choices .component{border-top-color:#85431d;background:#ffdeb1}
-#panel #choices .scenario{background:#332019;color:#ffefcf;border-color:#bc1711}
-#panel #choices .scenario small{color:#ffefcf}
-#panel #choices .scenario small:first-child{color:#ffc669;text-transform:uppercase}
-@media(min-aspect-ratio:1/1){
-  #panel #choices:has(.pick:nth-child(4)) .pick{flex:1 1 22%;font-size:1.55cqw;padding:.45em}
-  #panel #choices:has(.pick:nth-child(4)) small{font-size:1cqw;margin:.24em 0;display:block}
-}
-
-#panel #choices .pick:has(.decisionBadge){
-  border-color:#a64908;border-top-color:#ff9d19;
-  box-shadow:0 0 .75em #ff8c17aa,inset 0 0 .8em #ffae353b;
-}
-#panel #choices .decisionBadge{
-  display:block;width:fit-content;max-width:100%;margin-bottom:.38em;
-  padding:.2em 1em .2em .5em;background:#45200c;color:#ffda8b;
-  font:700 .65em/1.15 Arial,sans-serif;text-transform:uppercase;
-  clip-path:polygon(0 0,100% 0,calc(100% - .55em) 100%,0 100%);
-}
-#panel #choices .decisionBadge::before{content:"⚡ ";color:#ffc649}
-#panel #choices .pick:has(.decisionBadge):focus-visible{outline:3px solid #92160b;outline-offset:2px}
-
 #entries .collection-group{grid-column:1/-1;border-bottom:1px solid var(--rule);padding-bottom:.2em}
 
 /* Put the component controls before the blueprint on non-desktop layouts.
@@ -816,6 +789,99 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 #choices .risk-bars i:nth-child(4){height:100%}
 #choices .risk-bars .filled{background:currentColor}
 #choices .risk-mark:empty,#choices .decision-effect:empty{display:none}
+/* Pit-wall decision deck. The cockpit and other race panels retain their layout. */
+#panel:has(.decision-head){
+  --deck: #241a19;
+  --deck-ink: #271b18;
+  --deck-paper: #fff0d6;
+  left:50%;width:min(72%,1100px);bottom:2.1%;translate:-50% 0;scale:none;
+  padding:clamp(8px,1.1cqw,15px);border:1px solid #6f4437;border-top:3px solid #d94432;
+  color:var(--deck-paper);background:var(--deck);
+  box-shadow:0 6px 25px #130a08a6;text-align:left;
+}
+.decision-head{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;
+  margin-bottom:9px;padding-inline:2px;
+}
+.decision-kicker{
+  color:#ffa697;font:800 9px/1.1 Arial,sans-serif;letter-spacing:.18em;
+}
+#panel .decision-head h2{
+  color:var(--deck-paper);font:clamp(24px,2.7cqw,36px)/1 Pit,Arial,sans-serif;
+  text-transform:uppercase;margin:2px 0 0;
+}
+.decision-traffic{
+  color:#ffe7c2;border:1px solid #805548;padding:4px 7px;
+  font:700 10px/1.1 Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+}
+#panel .decision-head #lesson{
+  grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 0;margin:6px 0 0;
+  color:#efd3b2;font:600 clamp(11px,1cqw,13px)/1.2 Arial,sans-serif;
+}
+#lesson span+span{border-inline-start:1px solid #806157;margin-inline-start:7px;padding-inline-start:7px}
+.decision-head + #choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.decision-head + #choices:has(.pick:nth-child(4)),
+.decision-head + #choices[data-dense=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel #choices .pick:has(.decision-main){
+  --pick-accent:#a9271d;
+  display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:1fr auto;
+  align-items:start;gap:6px 8px;min-width:0;min-height:84px;
+  color:var(--deck-ink);background:var(--deck-paper);
+  border:0;border-left:3px solid var(--pick-accent);padding:8px;
+  text-align:left;letter-spacing:0;touch-action:manipulation;
+}
+#panel #choices .pick:is(.system,.component):has(.decision-main){--pick-accent:#925518;background:#ffe8be}
+#panel #choices .pick:is(.scenario,.workshop-special):has(.decision-main){--pick-accent:#35665b;background:#eff0d6}
+#panel #choices .pick:has(.decision-main):is(:hover,:focus-visible){
+  transform:none;outline:2px solid #ffab83;outline-offset:1px;box-shadow:none;background:#fff8e9;
+}
+#panel #choices .pick:has(.decision-main):active{transform:none}
+#panel #choices .pick:has(.decision-main) kbd{
+  display:grid;place-items:center;align-self:start;min-width:0;min-height:24px;
+  padding:0;background:var(--pick-accent);font:19px/1 Pit,Arial,sans-serif;
+}
+.decision-main{display:grid;align-content:start;gap:3px;min-width:0}
+.decision-name{font:clamp(17px,1.9cqw,26px)/1 Pit,Arial,sans-serif;overflow-wrap:anywhere}
+.decision-main :is(.decisionBadge,.decision-origin){
+  width:fit-content;max-width:100%;color:#65381d;font:800 9px/1.15 Arial,sans-serif;
+  letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;
+}
+.decision-main .decision-origin{color:#29584a}
+.decision-outcome{display:flex;flex-wrap:wrap;gap:2px 5px}
+.decision-outcome:not(:has(small:not(:empty))){display:none}
+#panel #choices .decision-main small{
+  display:inline;color:#523c32;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
+}
+#panel #choices .decision-main .after:not(:empty){font-weight:800;color:#38231b}
+#panel #choices .decision-main small:empty{display:none}
+.decision-effect:not(:empty) + .after:not(:empty)::before{content:"";display:inline-block;width:3px;height:3px;background:#a27f69;border-radius:50%;margin:0 5px 2px 0}
+#choices .decision-main + .decision-indicators{
+  grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
+  gap:4px;margin:0;padding-top:5px;flex-wrap:nowrap;border-top:1px solid #71503735;
+}
+#choices .decision-main + .decision-indicators :is(.decision-speed,.decision-risk){padding:0;border:0;min-height:18px}
+#panel #choices .decision-main + .decision-indicators .entry-label{font-size:.72em;color:#684739}
+#choices .decision-main + .decision-indicators .decision-risk{margin-left:auto;background:#29170d0b;padding:2px 4px;white-space:nowrap}
+@media (max-aspect-ratio:1/1){
+  #panel:has(.decision-head){left:0;bottom:auto;width:100%;translate:none;border-inline:0;padding:9px 10px 11px}
+  .decision-head + #choices,.decision-head + #choices:has(.pick:nth-child(4)),.decision-head + #choices[data-dense=true]{grid-template-columns:minmax(0,1fr);gap:5px}
+  #panel #choices .pick:has(.decision-main){
+    grid-template-columns:24px minmax(0,1fr) minmax(85px,auto);grid-template-rows:auto;
+    align-items:center;min-height:58px;gap:7px;padding:6px 8px;
+  }
+  #panel #choices .pick:has(.decision-main) kbd{align-self:center}
+  #choices .decision-main + .decision-indicators{
+    grid-column:3;display:grid;justify-items:end;justify-content:stretch;gap:1px;
+    padding:0 0 0 6px;border:0;border-left:1px solid #71503735;
+  }
+  #choices .decision-main + .decision-indicators .decision-speed{white-space:nowrap;font-size:12px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:510px){
+  #panel:has(.decision-head){width:80%;left:45.5%}
+}
+@media (min-aspect-ratio:1/1) and (max-width:700px){
+  .decision-head + #choices,.decision-head + #choices:has(.pick:nth-child(4)),.decision-head + #choices[data-dense=true]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 
 /* Arcade telemetry: touch and keyboard have the same clear confirmation;
    only inner artwork and non-interactive trim travel, never click targets. */
@@ -4889,6 +4955,20 @@ function decisionEffect(o){
   const text=(o.system===12?"1×/lap":o.system?"1×":"")
   return [text,distancesInText(detail)].filter(Boolean).join(" · ")
 }
+function renderDecisionCard(o,i){
+  const effect=decisionEffect(o),grip=gripChange(o.grip)
+  const kind=isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""
+  return `<button class="pick ${kind}">
+    <kbd>${"1234567890QW"[i]}</kbd>
+    <span class="decision-main">
+      <span class="decision-name">${o.name}</span>
+      ${o.scenario?`<span class="decision-origin">${o.scenario}</span>`:""}
+      ${decisionBadge(o,i)}
+      <span class="decision-outcome"><small class="decision-effect">${effect}</small><small class="after">${grip}</small></span>
+    </span>
+    ${decisionIndicators(o)}
+  </button>`
+}
 function decisionConditions(straight,turn){
   if(straight)return state.grip+" grip"+(state.grip<=1?" · Low grip":"")
   const surface=turn.road<0
@@ -5622,10 +5702,13 @@ function showDecision(){
   const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
     context==="chase"?"Chasing":"Defending"
   const title=straight?venue().straights[state.straights%4]:t.name
-  panel.innerHTML=`<h2>${title} - ${traffic}</h2>
-    <p id="lesson">${decisionConditions(straight,t)}${hybridCapacity(state)?" · Charge "+state.charge+"/"+hybridCapacity(state):""}</p>
-    <div id="choices">${choices.map((o,i)=>`<button class="pick ${isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""}">${decisionBadge(o,i)}${o.scenario?`<small>${o.scenario}</small>`:""}<kbd>${"1234567890QW"[i]}</kbd> ${o.name}
-    ${decisionIndicators(o)}<small class="decision-effect">${decisionEffect(o)}</small><small class="after">${gripChange(o.grip)}</small></button>`).join("")}</div>`
+  const conditions=decisionConditions(straight,t).split(" · ")
+  if(hybridCapacity(state))conditions.push("Charge "+state.charge+"/"+hybridCapacity(state))
+  panel.innerHTML=`<div class="decision-head">
+    <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
+    <span class="decision-traffic">${traffic}</span>
+    <p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>
+    </div><div id="choices" data-dense="${choices.length>4}">${choices.map(renderDecisionCard).join("")}</div>`
   panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
   panel.hidden=false
   maybeShowSituationTip(straight,context,gap,choices)
