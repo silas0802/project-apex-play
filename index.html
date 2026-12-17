@@ -3214,6 +3214,29 @@ function wheelParticles(x,y,f,phase,kind,direction=1){
   }
 }
 
+// The same top edge defines both the painted dashboard and the handoff.
+const dashRim=[0,221,114,252,205,252,246,236,394,236,435,252,526,252,640,221]
+function windshieldClearance(model,pose,x,y,k){
+  const half=model.half+3
+  const flank=pose&&!pose.signal?Math.abs(Math.sin(pose.yaw)):0
+  const face=pose&&!pose.signal?Math.abs(Math.cos(pose.yaw)):1
+  const width=k*Math.max(face*half+flank*(40*.46+8),pose?.spin?flank*(model.half+11):0,half)
+  const roof=k*(40+(pose?.swerve?flank*.12*half:0))
+  const left=x-width,right=x+width,top=y-roof
+  // Positive clearance means the entire solid silhouette is outside the
+  // windshield. Leave a small margin for pixels along the painted edges.
+  if(right<-1||left>641)return Math.max(-right-1,left-641)
+  let bottom=0
+  for(let i=0;i<dashRim.length-2;i+=2){
+    const from=dashRim[i],to=dashRim[i+2]
+    const lo=Math.max(from,left-1),hi=Math.min(to,right+1)
+    if(lo>hi)continue
+    const a=dashRim[i+1],b=dashRim[i+3]
+    bottom=Math.max(bottom,a+(b-a)*((b>a?hi:lo)-from)/(to-from))
+  }
+  return top-bottom-1
+}
+
 function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   // Use one canonical phase so equivalent loops have the same depth ties.
   roadFlow%=roadTexturePeriod
@@ -3298,7 +3321,18 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
       space.bias=passingBias(route,visualTick)
     }
     spaces[id]=space
-    return {id,gap,at,space,pose:preview?null:rivalVisualPose(s,id,blend,reduced,at)}
+    const pose=preview?null:rivalVisualPose(s,id,blend,reduced,at)
+    const distanceToCamera=depth+gap+14
+    const f=depth/Math.max(depth/5,distanceToCamera)
+    const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
+    const model=rivalModels[s.rivals[id-1].identity%rivalModels.length]
+    const clearance=gap<0?windshieldClearance(model,pose,rx,ry,rivalScale*f):-1
+    const windshield=!spin&&distanceToCamera>depth/5&&clearance<=0
+    // Enter at the outside of the mirror rather than popping straight into
+    // its center. At longer distances return to the usual rear projection.
+    const mirror=gap<0&&!windshield
+    const mirrorDrift=mirror?Math.max(clamp(1+gap/38),spin?0:1-clamp(clearance/32)):0
+    return {id,gap,at,space,pose,rx,ry,f,windshield,mirror,mirrorDrift}
   }).sort((a,b)=>b.gap-a.gap)
   sampleRubber(s,mode==="race"||mode==="crash",preview,fx.lane,spaces)
   if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
@@ -3338,15 +3372,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     }
   }
   drawRoadside(roadside,horizon,height)
-  for(const {id,gap,at,space,pose} of ahead){
-    // Keep projecting through the near edge of the road. The solid car
-    // exits behind the cockpit trim or the edge of the windshield, rather
-    // than fading while it is still alongside. Clip only once it is below
-    // the dashboard, before the projection can reach its singularity.
-    const distanceToCamera=depth+gap+14
-    if(distanceToCamera<=depth/4)continue
-    const f=depth/distanceToCamera
-    const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
+  for(const {id,gap,pose,rx,ry,f,windshield} of ahead){
+    if(!windshield)continue
     if(!preview&&!reduced&&gap>=0&&gap<105){
       const car=s.cars[id]
       if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
@@ -3381,7 +3408,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   ctx.save()
   const shake=s.out&&spin>=.65?9*(1-spin)/.35:3*Math.sin(spin*Math.PI)
   ctx.translate(0,Math.abs(shake*Math.sin(spin*115)))
-  poly("#211916",0,221,114,252,205,252,246,236,394,236,435,252,526,252,640,221,640,360,0,360)
+  poly("#211916",...dashRim,640,360,0,360)
   for(const d of [-1,1]){
     ctx.save()
     ctx.translate(320,0)
@@ -3394,9 +3421,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     ctx.clip()
     poly("#664037",222,240,248,225,259,225,286,240)
     ctx.setTransform(1,0,0,1,0,Math.abs(shake*Math.sin(spin*115)))
-    for(const {gap,id,space,pose} of ahead)if(gap<0 && space.side===d){
-      const drift=clamp(1+gap/38)
-      rival(320+d*(254+65*drift*drift),238,.8/(1-gap/100),id,true,pose)
+    for(const {gap,id,space,pose,mirror,mirrorDrift} of ahead)if(mirror&&space.side===d){
+      rival(320+d*(254+73*mirrorDrift*mirrorDrift),238,.8/(1-gap/100),id,true,pose)
       break
     }
     ctx.restore()
