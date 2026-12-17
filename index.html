@@ -4966,8 +4966,10 @@ function riskText(o){
   const reason=margin>0?margin+" grip spare":margin===0?"At grip limit":"Over grip limit"
   return o.risk.startsWith("Extreme")?o.risk:reason+" · "+o.risk
 }
-function decisionIndicators(o){
+function decisionIndicators(o,speeds=[]){
   const hasSpeed=Number.isFinite(o.speed)
+  // Space distinct speeds evenly so even a small difference reads at icon size.
+  const angle=hasSpeed&&speeds.length>1?-158+136*speeds.indexOf(o.speed)/(speeds.length-1):-90
   const risk=riskText(o).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
   const level=o.risk.startsWith("Extreme")?4:o.risk.startsWith("High")||o.risk.startsWith("Spin")?3:o.risk.startsWith("Medium")?2:o.risk.startsWith("Low")?1:0
   const mark=level===0
@@ -4981,7 +4983,7 @@ function decisionIndicators(o){
       <path d="M1 22v-3a17 17 0 0 1 34 0v3Z" fill="#261d21"/>
       <path d="M5 19a13 13 0 0 1 21-10" fill="none" stroke="#ffe0a2" stroke-width="4" stroke-dasharray="4 1.5"/>
       <path d="M27 10q4 4 4 9" fill="none" stroke="#ff5333" stroke-width="4"/>
-      <path d="M16 17 32 19 16 21Z" fill="#ff613b" transform="rotate(${-180+180*Math.max(0,Math.min(1,o.speed/320))} 18 19)"/>
+      <path d="M16 17 32 19 16 21Z" fill="#ff613b" transform="rotate(${angle} 18 19)"/>
       <circle cx="18" cy="19" r="3" fill="#fff2cd" stroke="#241921"/>
     </svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
     <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
@@ -4994,7 +4996,7 @@ function decisionEffect(o){
   const effects=detail.split(" · ").filter(s=>!/^(?:(?:Recover|Restore) )?(?:\+?\d+ )?grip$/i.test(s))
   return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
-function renderDecisionCard(o,i){
+function renderDecisionCard(o,i,speeds){
   const effect=decisionEffect(o),grip=gripChange(o.grip)
   const kind=isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""
   return `<button class="pick ${kind}">
@@ -5005,7 +5007,7 @@ function renderDecisionCard(o,i){
       ${decisionBadge(o,i)}
       <span class="decision-outcome"><small class="decision-effect">${effect}</small><small class="after">${grip}</small></span>
     </span>
-    ${decisionIndicators(o)}
+    ${decisionIndicators(o,speeds)}
   </button>`
 }
 function decisionConditions(straight,turn){
@@ -5737,6 +5739,7 @@ function showDecision(){
   const {straight,context,gap}=situation(state)
   const t=venue().turns[state.next]
   const choices=options(state)
+  const speeds=[...new Set(choices.map(o=>o.speed).filter(Number.isFinite))].sort((a,b)=>a-b)
   discover(straight,context,gap,choices)
   const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
     context==="chase"?"Chasing":"Defending"
@@ -5747,7 +5750,7 @@ function showDecision(){
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
     <span class="decision-traffic">${traffic}</span>
     <p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>
-    </div><div id="choices" data-dense="${choices.length>4}">${choices.map(renderDecisionCard).join("")}</div>`
+    </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds)).join("")}</div>`
   panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
   panel.hidden=false
   maybeShowSituationTip(straight,context,gap,choices)
