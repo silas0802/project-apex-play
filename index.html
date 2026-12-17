@@ -502,6 +502,26 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
   }
 }
 
+/* Quiet, persistent Garage notifications. Hover/focus and tile selection
+   still work independently of the amber glow. */
+#garageTypes button[data-new-part]{position:relative}
+#tacticsLab :is(.part-hotspot,.part-tile,#garageTypes button)[data-new-part]{
+  box-shadow:inset 0 0 0 1px #cd7309,0 0 .45rem #f29531b3;
+}
+#tacticsLab :is(.part-hotspot,#garageTypes button)[data-new-part]::after{
+  content:"";position:absolute;top:-.17rem;right:.12rem;width:.44rem;height:.44rem;
+  border-radius:50%;background:#ffbf55;outline:1px solid #783e16;pointer-events:none;
+}
+#tacticsLab .part-tile .part-new-tag{
+  display:inline-block;padding:.12em .45em;margin-top:.18em;
+  color:#381c0d;background:#ffd078;font-weight:900;text-transform:uppercase;
+}
+@media (forced-colors:active){
+  #tacticsLab :is(.part-hotspot,.part-tile,#garageTypes button)[data-new-part]{border-color:Highlight}
+  #tacticsLab :is(.part-hotspot,#garageTypes button)[data-new-part]::after{background:Highlight;outline-color:ButtonText}
+  #tacticsLab .part-tile .part-new-tag{border:1px solid Highlight}
+}
+
 body{--paper:#ffe6c5;--red:#b41512;--ink:#201612;--line:#ba6955;background:#18100d}
 #replaceRun{width:min(92vw,510px);border:2px solid var(--ink);padding:0;box-shadow:0 12px 0 #210c0a55}
 dialog::backdrop{background:#1c0c09ac}
@@ -986,6 +1006,7 @@ const garageParts={
 
 
 
+
 const garageDefaults={
   engine:"stock-engine",wheels:"stock-wheels",spoiler:"stock-spoiler",
   chassis:"stock-chassis",suspension:"stock-suspension"
@@ -1030,7 +1051,10 @@ function normalizeGarage(value        )               {
   // Only the first three terminal attempt IDs are needed for starter rewards.
   const starterRunIds=Array.isArray(raw.starterRunIds)
     ? [...new Set(raw.starterRunIds.filter((id)             =>typeof id==="string"&&id.length>0&&id.length<=80))].slice(0,3) : []
-  return {owned,equipped,starterRunIds}
+  const unseenParts=Array.isArray(raw.unseenParts)
+    ? [...new Set(raw.unseenParts.filter((id)                 =>
+      validGaragePart(id)&&owned[id]!==undefined&&garageDefaults[garageParts[id].slot]!==id))] : []
+  return {owned,equipped,starterRunIds,unseenParts}
 }
 function garageBuild(p               )            {
   return Object.fromEntries(garageSlots.map(slot=>{
@@ -1041,6 +1065,17 @@ function garageBuild(p               )            {
 function equipGaragePart(p               ,id           )               {
   return validGaragePart(id)&&p.owned[id]!==undefined
     ?{...p,equipped:{...p.equipped,[garageParts[id].slot]:id}}:p
+}
+
+// Ownership in an older save is not unread. Only actual reward transitions add a cue.
+function markGarageUnlocks(before               ,after               )               {
+  if(before===after)return after
+  const fresh=(Object.keys(garageParts)                ).filter(id=>
+    before.owned[id]===undefined&&after.owned[id]!==undefined&&garageDefaults[garageParts[id].slot]!==id)
+  return fresh.length?{...after,unseenParts:[...new Set([...after.unseenParts,...fresh])]}:after
+}
+function inspectGaragePart(p               ,id           )               {
+  return p.unseenParts.includes(id)?{...p,unseenParts:p.unseenParts.filter(part=>part!==id)}:p
 }
 
 
@@ -3902,7 +3937,7 @@ function awardParts(order){
   const round=season.round+1
   const race=finishAchievements(garageProgress,state,round,order)
   const run=finishRunAchievements(race.progress,state,round,currentLog?.id??"")
-  if(run.progress!==garageProgress)saveGarage(run.progress)
+  if(run.progress!==garageProgress)saveGarage(markGarageUnlocks(garageProgress,run.progress))
   return [...race.earned,...run.earned]
 }
 function ownsGaragePart(id){
@@ -4442,7 +4477,15 @@ function renderCareerGarage(){
   const focused=document.activeElement?.id
   $("partCount").textContent=Object.keys(garageProgress.owned).length+" / "+Object.keys(garageParts).length+" parts"
   const slot=activeGarageSlot
-  for(const button of garageTypes.children)button.setAttribute("aria-pressed",String(button.dataset.mobileSlot===slot))
+  const unseen=new Set(garageProgress.unseenParts)
+  const newSlots=new Set(garageProgress.unseenParts.map(id=>garageParts[id].slot))
+  for(const button of garageTypes.children){
+    const key=button.dataset.mobileSlot
+    button.setAttribute("aria-pressed",String(key===slot))
+    button.toggleAttribute("data-new-part",newSlots.has(key))
+    if(newSlots.has(key))button.setAttribute("aria-label",garageSlotLabels[key]+", newly unlocked parts")
+    else button.removeAttribute("aria-label")
+  }
   const catalog=Object.entries(garageParts).filter(([,p])=>p.slot===slot)
   const equipped=garageProgress.equipped[slot]
   if(!catalog.some(([id])=>id===selectedGaragePart))selectedGaragePart=equipped
@@ -4459,7 +4502,7 @@ function renderCareerGarage(){
       </svg>
       ${garageSlots.map((key,i)=>{
         const [x,y]=desktopPoints[key]
-        return `<button id="garage-${key}" class="part-hotspot" type="button" data-slot="${key}" style="--x:${x}%;--y:${y}%" aria-pressed="${key===slot}">
+        return `<button id="garage-${key}" class="part-hotspot" type="button" data-slot="${key}" style="--x:${x}%;--y:${y}%" aria-pressed="${key===slot}"${newSlots.has(key)?` data-new-part aria-label="${garageSlotLabels[key]}, newly unlocked parts"`:""}>
           <span class="hotspot-index" aria-hidden="true">${i+1}</span>${garageSlotLabels[key]}</button>`
       }).join("")}
     </div></div>
@@ -4474,8 +4517,8 @@ function renderCareerGarage(){
     </section>
     <div class="workshop-tray" data-part-count="${catalog.length}" role="group" aria-label="Compatible parts">
       <div class="tray-label">Fits ${garageSlotLabels[slot]}</div>
-      ${catalog.map(([id,item])=>`<button id="preview-${id}" type="button" class="part-tile" data-part-preview="${id}" aria-pressed="${chosen===id}">
-        <span class="tile-drawing">${garagePartPresentation(id).art}</span><span><strong>${item.name}</strong><small>${workshopStatus(garageProgress,id)}</small></span></button>`).join("")}
+      ${catalog.map(([id,item])=>`<button id="preview-${id}" type="button" class="part-tile" data-part-preview="${id}" aria-pressed="${chosen===id}"${unseen.has(id)?" data-new-part":""}>
+        <span class="tile-drawing">${garagePartPresentation(id).art}</span><span><strong>${item.name}</strong><small${unseen.has(id)?' class="part-new-tag"':""}>${unseen.has(id)?"New":workshopStatus(garageProgress,id)}</small></span></button>`).join("")}
     </div>
   </div>`
   target.querySelectorAll("[data-slot]").forEach(button=>button.onclick=()=>{
@@ -4483,11 +4526,14 @@ function renderCareerGarage(){
   })
   target.querySelectorAll("[data-part-preview]").forEach(button=>button.onclick=()=>{
     selectedGaragePart=button.dataset.partPreview
+    readGarage()
+    const inspected=inspectGaragePart(garageProgress,selectedGaragePart)
+    if(inspected!==garageProgress)saveGarage(inspected)
     renderCareerGarage()
   })
   target.querySelectorAll("[data-equip]").forEach(button=>button.onclick=()=>{
     readGarage()
-    saveGarage(equipGaragePart(garageProgress,button.dataset.equip))
+    saveGarage(equipGaragePart(inspectGaragePart(garageProgress,button.dataset.equip),button.dataset.equip))
     refreshGarage()
   })
   if(focused){
