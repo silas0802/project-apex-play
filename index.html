@@ -485,6 +485,25 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
   #tacticsLab .workshop-blueprint :is(.part-hotspot,.blueprint-leaders){display:none}
 }
 
+/* Use the Race Program palette without changing native scrollbar geometry.
+   A root color also covers the viewport and inherits into nested panels. */
+@media not all and (forced-colors: active){
+  :root{
+    --scroll-thumb:#b41512;
+    --scroll-track:#f6d4ad;
+    scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+  }
+  @supports not (scrollbar-color: red white){
+    ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background-color:var(--scroll-track)}
+    ::-webkit-scrollbar-thumb{
+      background-color:var(--scroll-thumb);
+      border:2px solid var(--scroll-track);
+      border-radius:4px;
+    }
+    ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:#761711}
+  }
+}
+
 body{--paper:#ffe6c5;--red:#b41512;--ink:#201612;--line:#ba6955;background:#18100d}
 #replaceRun{width:min(92vw,510px);border:2px solid var(--ink);padding:0;box-shadow:0 12px 0 #210c0a55}
 dialog::backdrop{background:#1c0c09ac}
