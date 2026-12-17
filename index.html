@@ -790,6 +790,94 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
   #intro .program-hero img{object-position:78% 56%}
 }
 
+/* Arcade telemetry: touch and keyboard have the same clear confirmation;
+   only inner artwork and non-interactive trim travel, never click targets. */
+.ui-streak-clip{position:absolute;z-index:2;inset:0;pointer-events:none;overflow:hidden;contain:paint}
+#uiStreak{
+  --streak:#ffcf77;
+  position:absolute;inset:0;pointer-events:none;overflow:hidden
+}
+#uiStreak[data-scene=home],#uiStreak[data-scene=pit]{--streak:#af241d}
+#uiStreak[data-scene=out]{--streak:#fa8a60}
+#uiStreak[data-scene=win]{--streak:#ffe397}
+#uiStreak::before,#uiStreak::after{content:"";position:absolute;transform:skewX(-31deg);height:clamp(8px,2.4cqw,22px)}
+#uiStreak::before{
+  inset:2% 2% auto 64%;
+  background:linear-gradient(90deg,transparent 0 18%,var(--streak) 18% 72%,transparent 72% 74%,var(--streak) 74% 81%,transparent 81%);
+  border-block-end:2px solid var(--streak)
+}
+#uiStreak::after{
+  inset:auto 67% 3% 2%;
+  background:repeating-conic-gradient(var(--streak) 0% 25%,transparent 0% 50%) 0 0 / 16px 16px;
+  mask-image:linear-gradient(90deg,#000 38%,transparent)
+}
+
+body :is(.rp, .pitMenu, #panel) button:enabled:active{
+  box-shadow:inset 0 0 0 3px #dca35f;
+}
+@media (hover:hover) and (pointer:fine){
+  .rp button:enabled:hover,.pitMenu button:enabled:hover,#panel button:enabled:hover{
+    box-shadow:inset 0 -3px 0 #c586586e,inset 0 0 0 1px #b7624c96
+  }
+  #intro.rp .program-nav button.primary:enabled:hover{box-shadow:inset 0 -4px 0 #ffda84a6}
+  #panel .pick:enabled:hover{transform:none}
+}
+/* Leave existing layout, focus rings and press states in Reduced Motion. */
+@media (prefers-reduced-motion:no-preference){
+  body[data-apex-motion=full] :is(.rp,.pitMenu,#panel) button{
+    transition:background-color .13s ease-out,color .13s ease-out,border-color .13s ease-out,box-shadow .16s ease-out
+  }
+  body[data-apex-motion=full] #intro:not([hidden]) .program-hero img{
+    animation:apex-ui-hero .42s cubic-bezier(.2,.8,.25,1) both
+  }
+  body[data-apex-motion=full] #intro:not([hidden]) .program-brand{
+    animation:apex-ui-ink .26s ease-out both
+  }
+  body[data-apex-motion=full] main>dialog[open]{
+    animation:apex-ui-paper .21s ease-out both
+  }
+  body[data-apex-motion=full] dialog[open] .rp-header .race-check{
+    animation:apex-ui-check .31s cubic-bezier(.15,.7,.25,1) both
+  }
+  body[data-apex-motion=full] #tacticsLab[open] .spec-illustration svg{
+    animation:apex-ui-part .22s ease-out both;
+    transform-origin:center
+  }
+  body[data-apex-motion=full] #collection[open] #entries article:nth-child(-n+6){
+    animation:apex-ui-ink .22s ease-out both
+  }
+  body[data-apex-motion=full] #collection[open] #entries article:nth-child(even):nth-child(-n+6){animation-delay:24ms}
+  body[data-apex-motion=full] #playerStats[open] .stats-bar i{
+    animation:apex-ui-telemetry .29s cubic-bezier(.2,.75,.3,1) both;
+    transform-origin:bottom
+  }
+  body[data-apex-motion=full] #panel:not([hidden]) #choices .pick{
+    animation:apex-ui-card .16s ease-out both
+  }
+  body[data-apex-motion=full] #panel:not([hidden]) :is(.race-debrief,.earned){
+    animation:apex-ui-ink .24s ease-out both
+  }
+  body[data-apex-motion=full] #panel:not([hidden])[data-result=win] h2{
+    animation:apex-ui-win .47s ease-out both
+  }
+  @media (hover:hover) and (pointer:fine){
+    body[data-apex-motion=full] #intro .program-nav :is(.menu-icon,#eliminate span:last-child){
+      transition:translate .18s ease-out,rotate .2s ease-out
+    }
+    body[data-apex-motion=full] #intro .program-nav button:enabled:is(:hover,:focus-visible) .menu-icon{translate:2px 0}
+    body[data-apex-motion=full] #intro #optionsButton:is(:hover,:focus-visible) .menu-icon{rotate:38deg}
+    body[data-apex-motion=full] #intro #eliminate:is(:hover,:focus-visible) span:last-child{translate:4px 0}
+  }
+}
+@keyframes apex-ui-hero{from{transform:scale(1.035);opacity:.84}to{transform:scale(1);opacity:1}}
+@keyframes apex-ui-ink{from{opacity:.68}to{opacity:1}}
+@keyframes apex-ui-paper{from{opacity:.84}to{opacity:1}}
+@keyframes apex-ui-check{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes apex-ui-part{from{opacity:.55;scale:.96}to{opacity:1;scale:1}}
+@keyframes apex-ui-telemetry{from{scale:1 .06}to{scale:1 1}}
+@keyframes apex-ui-card{from{box-shadow:inset 0 3px #ffe2a39e}to{box-shadow:inset 0 0 transparent}}
+@keyframes apex-ui-win{from{text-shadow:0 0 .45em #ec9f3dbe}to{text-shadow:none}}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
@@ -963,6 +1051,7 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
   </form>
 </dialog>
 <div id="loadout" hidden></div><section id="panel" hidden aria-live="polite"></section>
+<div class="ui-streak-clip" aria-hidden="true"><div id="uiStreak" hidden></div></div>
 <aside id="portraitRaceDeck" aria-labelledby="portraitRaceDeckTitle">
   <p class="portrait-race-kicker">/// Project Apex</p>
   <h2 id="portraitRaceDeckTitle">Race strategy</h2>
@@ -4384,6 +4473,59 @@ $("statsButton").onclick=()=>{
   syncAudio()
 }
 
+// Decorative only: nothing here controls view state, focus, input or race time.
+const uiStreak=$("uiStreak"), uiAnimations=new Set(), uiPresses=new WeakMap()
+let streakAnimation
+const uiMotionEnabled=()=>!motionQuery.matches&&document.body.dataset.apexMotion==="full"
+function trackUiAnimation(animation,done){
+  uiAnimations.add(animation)
+  const clean=()=>{
+    uiAnimations.delete(animation)
+    done?.()
+  }
+  animation.onfinish=animation.oncancel=clean
+  return animation
+}
+function clearUiMotion(){
+  for(const a of uiAnimations)a.cancel()
+  uiAnimations.clear()
+  streakAnimation=null
+  uiStreak.hidden=true
+  delete uiStreak.dataset.scene
+}
+motionQuery.addEventListener("change",()=>{if(motionQuery.matches)clearUiMotion()})
+function animateUiPress(button,kind){
+  if(!uiMotionEnabled()||!button.animate)return
+  uiPresses.get(button)?.cancel()
+  const accent=kind==="install"?"#ffc55d":kind==="change"?"#ffe09c":kind==="back"?"#d39b7d":"#fff2ce"
+  const a=trackUiAnimation(button.animate([
+    {boxShadow:"inset 0 0 0 3px "+accent},
+    {boxShadow:"inset 0 0 0 1px transparent"}
+  ],{id:"apex-ui-press",duration:205,easing:"ease-out"}),()=>{
+    if(uiPresses.get(button)===a)uiPresses.delete(button)
+  })
+  uiPresses.set(button,a)
+}
+function playUiStreak(scene){
+  if(!uiMotionEnabled()||!uiStreak.animate)return
+  streakAnimation?.cancel()
+  const home=scene==="home"||scene==="pit"
+  const side=home?1:-1
+  uiStreak.dataset.scene=scene
+  uiStreak.hidden=false
+  const a=trackUiAnimation(uiStreak.animate([
+    {transform:`translateX(${-side*102}%)`,opacity:0},
+    {transform:`translateX(${side*9}%)`,opacity:1,offset:.49},
+    {transform:`translateX(${side*102}%)`,opacity:0}
+  ],{id:"apex-ui-scene",duration:scene==="win"?460:310,easing:"cubic-bezier(.27,.65,.36,1)"}),()=>{
+    if(streakAnimation!==a)return
+    streakAnimation=null
+    uiStreak.hidden=true
+    delete uiStreak.dataset.scene
+  })
+  streakAnimation=a
+}
+
 let state=start(), mode="intro", last=0, elapsed=0, visual=0
 let previousCars=state.cars
 let roadFlow=0
@@ -4529,7 +4671,7 @@ function initAudio(){
 function updateOptionState(patch){
   setPreferences(patch)
   sound=preferences.sound
-  if(preferences.reduce)cameraKick?.cancel()
+  if(preferences.reduce){cameraKick?.cancel();clearUiMotion()}
   setAudioLevels()
   syncAudio()
 }
@@ -4709,6 +4851,7 @@ document.addEventListener("click",event=>{
   const back=button.matches("#singleBack,#leave,#closeLog,form[method=dialog] button:not([value=replace])")
   const install=button.matches("[data-equip],#panel .parts button")
   const change=button.matches("[data-slot],[data-mobile-slot],[data-part-preview],[data-tactic],#collection nav button,#shuffle")
+  animateUiPress(button,install?"install":change?"change":back?"back":"press")
   audio?.feedback(back?"back":install?"install":change?"change":"ui")
   queueMicrotask(syncAudio)
 },true)
@@ -5050,9 +5193,11 @@ function home(){
   $("intro").hidden=false
   $("programNotice").hidden=true
   $("toast").textContent=""
+  playUiStreak("home")
 }
 function garage(){
   mode="garage"
+  playUiStreak("pit")
   resetRaceFeedback()
   syncAudio()
   state=start(season.seed,[],eliminationCircuit(season))
@@ -5162,6 +5307,7 @@ function prepareRaceView(){
   showGrip()
   $("intro").hidden=$("panel").hidden=true
   $("pauseButton").hidden=$("hud").hidden=false
+  playUiStreak("grid")
 }
 function setupSingle(){
   raceSetup.showModal()
@@ -5271,6 +5417,7 @@ function tick(){
       audio?.feedback("award",cue==="win"?.70:.47)
     }
     renderRaceDebrief(panel,currentLog)
+    playUiStreak(cue)
   }else if(p.phase==="decision"){
     clearRaceComic()
     mode="decision"
