@@ -837,6 +837,7 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 }
 #panel #choices .pick:is(.system,.component):has(.decision-main){--paint:#ac570e;--trim:#ffc14c;--shade:#664015}
 #panel #choices .pick:is(.scenario,.workshop-special):has(.decision-main){--paint:#11746c;--trim:#58dfbf;--shade:#14534e}
+#panel #choices .pick:has(.decisionBadge){box-shadow:inset 0 2px #ffd17e,inset 0 8px 14px -9px #ffae46}
 #panel #choices .pick:has(.decision-main):is(:hover,:focus-visible){
   transform:none;outline:3px solid #ffcf52;outline-offset:-3px;filter:brightness(1.13);
 }
@@ -882,6 +883,19 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 #choices .decision-main + .decision-indicators :is(.decision-speed,.decision-risk){padding:0;border:0;min-height:18px}
 #panel #choices .decision-main + .decision-indicators .entry-label{font-size:.72em;color:#684739}
 #choices .decision-main + .decision-indicators .decision-risk{margin-left:auto;white-space:nowrap}
+#choices .decision-exit{
+  display:flex;align-items:center;gap:3px;flex-basis:100%;
+  font:700 clamp(10px,1.05cqw,14px)/1 Arial,sans-serif;white-space:nowrap;
+}
+.decision-exit svg{width:2.55em;height:1.55em}
+.decision-exit span{font-size:.72em;color:#684739;text-transform:uppercase}
+.decision-exit sub{font-size:.77em}
+.decision-exit strong{
+  margin-left:auto;padding:2px 4px;min-width:2.7em;text-align:center;color:#fff8df;background:#665344;
+  font-variant-numeric:tabular-nums;border-radius:3px;
+}
+.decision-exit .gain{background:#076044}
+.decision-exit .loss{background:#aa261c}
 @media (min-aspect-ratio:1/1) and (max-width:980px){
   #panel #choices .decision-main + .decision-indicators .entry-label{display:none}
   #choices .decision-main + .decision-indicators{padding-inline:5px;gap:2px}
@@ -901,6 +915,7 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
     border:0;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);
   }
   #choices .decision-main + .decision-indicators .decision-speed{white-space:nowrap;font-size:12px}
+  #choices .decision-exit{grid-row:2;font-size:11px;width:100%}
 }
 @media (min-aspect-ratio:1/1) and (max-height:510px){
   #panel:has(.decision-head){width:80%;left:45.5%}
@@ -1603,6 +1618,7 @@ const approach = 375
 const stockSpeed=260
 const ceiling=300
 const apex = 125
+const cornerLength = 270
 const tracks=layouts.map(layout=>{
   const lapLength=layout.length
   const turns=Array.from({length:laps},(_,lap)=>
@@ -1611,8 +1627,8 @@ const tracks=layouts.map(layout=>{
   let end = 0
   for (const turn of turns) {
     zones.push({ type: "straight", length: turn.start - end },
-      { type: "corner", length: 270, sharpness: turn.sharpness })
-    end = turn.start + 270
+      { type: "corner", length: cornerLength, sharpness: turn.sharpness })
+    end = turn.start + cornerLength
   }
   zones.push({ type: "straight", length: lapLength*laps-end })
   const race = createRace(zones.map(z => ({...z, length: z.length * scale})),
@@ -2266,6 +2282,25 @@ function advance(s        , choice         )         {
   return driveTick(s,choice)
 }
 function driveTick(s       ,choice        )        {
+  return simulateTick(s,choice,false)
+}
+
+// Preview a successful line without exposing the player's seeded failure roll.
+// Controlled Spin is deliberate, so its recovery remains part of the estimate.
+function previewExitSpeed(s       ,choice       )                  {
+  if(s.cars[0] .phase!=="decision"||s.next!==s.straights)return
+  const turn=tracks[s.track] .turns[s.next]
+  if(!turn||!options(s)[choice])return
+  const exit=(turn.start+cornerLength)*scale
+  let preview=simulateTick(s,choice,true)
+  while(preview.cars[0] .position<exit){
+    if(preview.cars[0] .phase!=="running"||preview.out)return
+    preview=simulateTick(preview,undefined,true)
+  }
+  return preview.cars[0] .speed
+}
+
+function simulateTick(s       ,choice                 ,previewExit        )        {
   const {turns,limit,race}=tracks[s.track]
   const player=s.cars[0]
   const deciding=player.phase==="decision"
@@ -2303,7 +2338,7 @@ function driveTick(s       ,choice        )        {
     const remaining=turn ? turn.start*scale-car.position : -Infinity
     const v=car.speed
     const boost=d.boostTicks>0 ? d.boost : 0
-    const onExit=remaining<=-apex*scale && remaining>=-270*scale
+    const onExit=remaining<=-apex*scale && remaining>=-cornerLength*scale
     let extra=(onExit ? d.exitPull : Math.max(0,boost))+d.pacePull
     if(d.build.length){
       extra+=Number(d.build.includes(1)&&v<140)
@@ -2320,7 +2355,7 @@ function driveTick(s       ,choice        )        {
       if(onExit&&engine.id==="short-ratio-engine")extra+=.5
       if(onExit&&fastDryTurn(turn)&&spoiler.id==="exit-wing")extra+=.44
       if(engine.id==="high-rev"&&v>200)extra+=.7
-      if(remaining>0||remaining<-270*scale){
+      if(remaining>0||remaining<-cornerLength*scale){
         if(spoiler.id==="low-drag-wing"&&v>215)extra+=.35
         if(chassis.id==="launch"&&v<140)extra+=.5
       }
@@ -2344,7 +2379,7 @@ function driveTick(s       ,choice        )        {
     if(turn && remaining>0 && move.state.position>=turn.start*scale){
       d.entrySpeed=speed
       const risk=riskAt(index,speed,d.entryGrip,s.track)
-      const roll=cornerRoll(s.seed,(d.identity+1)*1000+index)
+      const roll=previewExit&&id===0?1:cornerRoll(s.seed,(d.identity+1)*1000+index)
       if(d.controlled||roll<Math.max(d.entryRisk??0,d.protectedEntry?0:risk.failure)){
         d.out=!d.controlled&&!d.protectedEntry&&roll<risk.retirement
         d.spinSpeed=d.careerBuild?.wheels.id==="drift"?Math.max(24,Math.floor(speed*.65)):24
@@ -4984,7 +5019,23 @@ function riskText(o){
   const reason=margin>0?margin+" grip spare":margin===0?"At grip limit":"Over grip limit"
   return o.risk.startsWith("Extreme")?o.risk:reason+" · "+o.risk
 }
-function decisionIndicators(o,speeds=[]){
+function exitIndicator(speed,baseline){
+  if(!Number.isFinite(speed)||!Number.isFinite(baseline))return ""
+  const delta=speed-baseline
+  const change=delta>0?"+"+delta:delta<0?"−"+Math.abs(delta):"0"
+  const label="Estimated exit speed: "+speed+" km/h ("+change+" km/h vs Hold line)"
+  return `<span class="decision-exit" role="img" aria-label="${label}" title="${label}">
+    <svg aria-hidden="true" viewBox="0 0 34 22">
+      <path d="M1 21Q4 4 22 5V1l11 8-11 8v-4q-9-1-11 8Z" fill="#23202a"/>
+      <path d="M6 20Q9 8 24 9" fill="none" stroke="#ffe8b4" stroke-width="2" stroke-dasharray="4 2"/>
+      <path d="M23 5l6 4-6 4Z" fill="#ff6636"/>
+      <path d="M13 20h5l4-4h-5Zm7 0h5l4-4h-5Z" fill="#bc381c"/>
+    </svg>
+    <span>Exit</span><b>${speed}</b><sub>km/h</sub>
+    <strong class="${delta>0?"gain":delta<0?"loss":"even"}">${change}</strong>
+  </span>`
+}
+function decisionIndicators(o,speeds=[],exit,baseline){
   const hasSpeed=Number.isFinite(o.speed)
   // Space distinct speeds evenly so even a small difference reads at icon size.
   const angle=hasSpeed&&speeds.length>1?-158+136*speeds.indexOf(o.speed)/(speeds.length-1):-90
@@ -5005,17 +5056,19 @@ function decisionIndicators(o,speeds=[]){
       <circle cx="18" cy="19" r="3" fill="#fff2cd" stroke="#241921"/>
     </svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
     <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
+    ${exitIndicator(exit,baseline)}
   </span>`
 }
-function decisionEffect(o){
+function decisionEffect(o,exit){
   const detail=Number.isFinite(o.speed)?o.detail.replace(new RegExp("^"+o.speed+" km/h(?:\\s*·\\s*|$)"),""):o.detail
   const text=(o.system===12?"1×/lap":o.system?"1×":"")
   // Entry-only grip bonuses are separate from the tire balance.
-  const effects=detail.split(" · ").filter(s=>!/^(?:(?:Recover|Restore) )?(?:\+?\d+ )?grip$/i.test(s))
+  const effects=detail.split(" · ").filter(s=>!/^(?:(?:Recover|Restore) )?(?:\+?\d+ )?grip$/i.test(s)
+    &&!(Number.isFinite(exit)&&/^(Fast exit|Small exit boost|Exit \+[\d.]+)$/.test(s)))
   return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
-function renderDecisionCard(o,i,speeds){
-  const effect=decisionEffect(o),grip=gripChange(o.grip)
+function renderDecisionCard(o,i,speeds,exits){
+  const effect=decisionEffect(o,exits[i]),grip=gripChange(o.grip)
   const kind=isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""
   return `<button class="pick ${kind}">
     <kbd>${"1234567890QW"[i]}</kbd>
@@ -5025,7 +5078,7 @@ function renderDecisionCard(o,i,speeds){
       ${decisionBadge(o,i)}
       <span class="decision-outcome"><small class="decision-effect">${effect}</small><small class="after">${grip}</small></span>
     </span>
-    ${decisionIndicators(o,speeds)}
+    ${decisionIndicators(o,speeds,exits[i],exits[0])}
   </button>`
 }
 function decisionConditions(straight,turn){
@@ -5758,17 +5811,19 @@ function showDecision(){
   const t=venue().turns[state.next]
   const choices=options(state)
   const speeds=[...new Set(choices.map(o=>o.speed).filter(Number.isFinite))].sort((a,b)=>a-b)
+  const exits=straight?[]:choices.map((_,i)=>previewExitSpeed(state,i))
   discover(straight,context,gap,choices)
   const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
     context==="chase"?"Chasing":"Defending"
   const title=straight?venue().straights[state.straights%4]:t.name
   const conditions=decisionConditions(straight,t).split(" · ")
+  if(exits.length)conditions.push("Est. exit ± vs Hold line")
   if(hybridCapacity(state))conditions.push("Charge "+state.charge+"/"+hybridCapacity(state))
   panel.innerHTML=`<div class="decision-head">
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
     <span class="decision-traffic">${traffic}</span>
     <p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>
-    </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds)).join("")}</div>`
+    </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds,exits)).join("")}</div>`
   panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
   panel.hidden=false
   maybeShowSituationTip(straight,context,gap,choices)
