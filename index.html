@@ -858,25 +858,21 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
   letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;
 }
 .decision-main .decision-origin{color:#8eedd7}
-.decision-outcome{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px}
-.decision-outcome:not(:has(small:not(:empty))){display:none}
 #panel #choices .decision-main small{
   display:inline;color:#ffe1bf;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
 }
-#panel #choices .decision-main .after:not(:empty),.grip-change{display:inline-flex;align-items:center}
-.grip-change{
-  background:#ffedcd;padding:0 6px 0 2px;
-  clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);
-}
+.decision-status{display:flex;align-items:center;width:100%;min-height:20px;gap:3px}
+.decision-status .after,.grip-change{display:inline-flex;align-items:center}
 .grip-change.gain{color:#00683e}
 .grip-change.loss{color:#b02016}
-.grip-tire{width:32px;height:25px}
-.grip-arrow{width:14px;height:19px}
+.grip-tire{width:26px;height:20px}
+.grip-arrow{width:12px;height:16px}
+.grip-change:has(.grip-arrow:nth-of-type(5)) .grip-arrow{width:9px}
 .loss .grip-arrow{transform:rotate(180deg)}
 #panel #choices .decision-main small:empty{display:none}
 #choices .decision-main + .decision-indicators{
   grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
-  gap:4px;margin:0 -8px;padding:4px 8px 5px;flex-wrap:wrap;
+  gap:1px;margin:0 -8px;padding:3px 8px 4px;flex-wrap:wrap;
   color:var(--deck-ink);background:linear-gradient(#fff4dc,#f0d7b4);
   border-top:2px solid var(--paint);box-shadow:inset 0 -2px #ad8462;
 }
@@ -897,7 +893,6 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 .decision-exit .gain{background:#076044}
 .decision-exit .loss{background:#aa261c}
 @media (min-aspect-ratio:1/1) and (max-width:980px){
-  #panel #choices .decision-main + .decision-indicators .entry-label{display:none}
   #choices .decision-main + .decision-indicators{padding-inline:5px;gap:2px}
   #choices .decision-main + .decision-indicators .risk-bars{gap:1px}
 }
@@ -5055,8 +5050,11 @@ function decisionIndicators(o,speeds=[],exit,baseline){
       <path d="M16 17 32 19 16 21Z" fill="#ff613b" transform="rotate(${angle} 18 19)"/>
       <circle cx="18" cy="19" r="3" fill="#fff2cd" stroke="#241921"/>
     </svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
-    <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
     ${exitIndicator(exit,baseline)}
+    <span class="decision-status">
+      <span class="after">${Number.isFinite(o.grip)?gripChange(o.grip):""}</span>
+      <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
+    </span>
   </span>`
 }
 function decisionEffect(o,exit){
@@ -5068,7 +5066,7 @@ function decisionEffect(o,exit){
   return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
 function renderDecisionCard(o,i,speeds,exits){
-  const effect=decisionEffect(o,exits[i]),grip=gripChange(o.grip)
+  const effect=decisionEffect(o,exits[i])
   const kind=isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""
   return `<button class="pick ${kind}">
     <kbd>${"1234567890QW"[i]}</kbd>
@@ -5076,7 +5074,7 @@ function renderDecisionCard(o,i,speeds,exits){
       <span class="decision-name">${o.name}</span>
       ${o.scenario?`<span class="decision-origin">${o.scenario}</span>`:""}
       ${decisionBadge(o,i)}
-      <span class="decision-outcome"><small class="decision-effect">${effect}</small><small class="after">${grip}</small></span>
+      <small class="decision-effect">${effect}</small>
     </span>
     ${decisionIndicators(o,speeds,exits[i],exits[0])}
   </button>`
