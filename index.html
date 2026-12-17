@@ -823,37 +823,50 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 .decision-head + #choices:has(.pick:nth-child(4)),
 .decision-head + #choices[data-dense=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel #choices .pick:has(.decision-main){
-  --pick-accent:#a9271d;
+  --paint:#c82b1d;--trim:#ff7652;--shade:#66241e;
   display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:1fr auto;
   align-items:start;gap:6px 8px;min-width:0;min-height:84px;
-  color:var(--deck-ink);background:var(--deck-paper);
-  border:0;border-left:3px solid var(--pick-accent);padding:8px;
+  color:#fff5da;
+  background:
+    linear-gradient(116deg,transparent 58%,#ffffff0d 58% 64%,transparent 64% 66%,#ffffff0d 66% 69%,transparent 69%),
+    radial-gradient(#100a1266 .8px,transparent 1px) 0 0/4px 4px,
+    linear-gradient(110deg,var(--shade),#251f25 74%);
+  border:0;border-top:2px solid var(--trim);padding:7px 8px 0;
+  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,8px 100%,0 calc(100% - 8px));
   text-align:left;letter-spacing:0;touch-action:manipulation;
 }
-#panel #choices .pick:has(.decisionBadge){box-shadow:inset 0 2px #c38947a6}
-#panel #choices .pick:is(.system,.component):has(.decision-main){--pick-accent:#925518;background:#ffe8be}
-#panel #choices .pick:is(.scenario,.workshop-special):has(.decision-main){--pick-accent:#35665b;background:#eff0d6}
+#panel #choices .pick:is(.system,.component):has(.decision-main){--paint:#ac570e;--trim:#ffc14c;--shade:#664015}
+#panel #choices .pick:is(.scenario,.workshop-special):has(.decision-main){--paint:#11746c;--trim:#58dfbf;--shade:#14534e}
 #panel #choices .pick:has(.decision-main):is(:hover,:focus-visible){
-  transform:none;outline:2px solid #ffab83;outline-offset:1px;box-shadow:none;background:#fff8e9;
+  transform:none;outline:3px solid #ffcf52;outline-offset:-3px;filter:brightness(1.13);
 }
 #panel #choices .pick:has(.decision-main):active{transform:none}
 #panel #choices .pick:has(.decision-main) kbd{
-  display:grid;place-items:center;align-self:start;min-width:0;min-height:24px;
-  padding:0;background:var(--pick-accent);font:19px/1 Pit,Arial,sans-serif;
+  display:grid;place-items:center;align-self:stretch;min-width:0;min-height:40px;
+  margin:-7px -3px -6px -8px;padding:0 3px 7px 0;transform:none;
+  clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);
+  background:
+    repeating-conic-gradient(#28181a 0 25%,#ffe8bf 0 50%) bottom left/10px 10px repeat-x,
+    linear-gradient(110deg,var(--paint) 60%,#0004 61%),var(--paint);
+  color:#fff5dc;font:26px/1 Pit,Arial,sans-serif;text-shadow:2px 2px #48191780;
 }
 .decision-main{display:grid;align-content:start;gap:3px;min-width:0}
 .decision-name{font:clamp(17px,1.9cqw,26px)/1 Pit,Arial,sans-serif;overflow-wrap:anywhere}
 .decision-main :is(.decisionBadge,.decision-origin){
-  width:fit-content;max-width:100%;color:#65381d;font:800 9px/1.15 Arial,sans-serif;
+  width:fit-content;max-width:100%;color:#ffd184;font:800 9px/1.15 Arial,sans-serif;
   letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere;
 }
-.decision-main .decision-origin{color:#29584a}
+.decision-main .decision-origin{color:#8eedd7}
 .decision-outcome{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px}
 .decision-outcome:not(:has(small:not(:empty))){display:none}
 #panel #choices .decision-main small{
-  display:inline;color:#523c32;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
+  display:inline;color:#ffe1bf;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
 }
 #panel #choices .decision-main .after:not(:empty),.grip-change{display:inline-flex;align-items:center}
+.grip-change{
+  background:#ffedcd;padding:0 6px 0 2px;
+  clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);
+}
 .grip-change.gain{color:#00683e}
 .grip-change.loss{color:#b02016}
 .grip-tire{width:32px;height:25px}
@@ -862,25 +875,30 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 #panel #choices .decision-main small:empty{display:none}
 #choices .decision-main + .decision-indicators{
   grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
-  gap:4px;margin:0;padding-top:5px;flex-wrap:wrap;border-top:1px solid #71503735;
+  gap:4px;margin:0 -8px;padding:4px 8px 5px;flex-wrap:wrap;
+  color:var(--deck-ink);background:linear-gradient(#fff4dc,#f0d7b4);
+  border-top:2px solid var(--paint);box-shadow:inset 0 -2px #ad8462;
 }
 #choices .decision-main + .decision-indicators :is(.decision-speed,.decision-risk){padding:0;border:0;min-height:18px}
 #panel #choices .decision-main + .decision-indicators .entry-label{font-size:.72em;color:#684739}
 #choices .decision-main + .decision-indicators .decision-risk{margin-left:auto;white-space:nowrap}
 @media (min-aspect-ratio:1/1) and (max-width:980px){
   #panel #choices .decision-main + .decision-indicators .entry-label{display:none}
+  #choices .decision-main + .decision-indicators{padding-inline:5px;gap:2px}
+  #choices .decision-main + .decision-indicators .risk-bars{gap:1px}
 }
 @media (max-aspect-ratio:1/1){
   #panel:has(.decision-head){left:0;bottom:auto;width:100%;translate:none;border-inline:0;padding:9px 10px 11px}
   .decision-head + #choices,.decision-head + #choices:has(.pick:nth-child(4)),.decision-head + #choices[data-dense=true]{grid-template-columns:minmax(0,1fr);gap:5px}
   #panel #choices .pick:has(.decision-main){
     grid-template-columns:24px minmax(0,1fr) minmax(85px,auto);grid-template-rows:auto;
-    align-items:center;min-height:58px;gap:7px;padding:6px 8px;
+    align-items:center;min-height:58px;gap:7px;padding:5px 8px;
   }
-  #panel #choices .pick:has(.decision-main) kbd{align-self:center}
+  #panel #choices .pick:has(.decision-main) kbd{margin-block:-5px}
   #choices .decision-main + .decision-indicators{
     grid-column:3;display:grid;justify-items:end;justify-content:stretch;gap:1px;
-    padding:0 0 0 6px;border:0;border-left:1px solid #71503735;
+    margin:-5px -8px -5px 0;padding:4px 8px 4px 12px;align-self:stretch;align-content:center;
+    border:0;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);
   }
   #choices .decision-main + .decision-indicators .decision-speed{white-space:nowrap;font-size:12px}
 }
