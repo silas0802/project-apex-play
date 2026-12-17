@@ -2450,14 +2450,14 @@ function rival(x,y,k,id,front=false,pose=null){
     const sideAlpha=pose.spin?Math.max(0,Math.min(1,(sideWidth-.25)/.49)):0
     if(faceWidth>.07&&sideAlpha<1){
       ctx.save()
-      ctx.globalAlpha=1-sideAlpha
+      ctx.globalAlpha*=1-sideAlpha
       ctx.transform(faceWidth,pose.swerve?flank*.12:0,flank*.46,1,-flank*8,0)
       rivalBody(model,paint,facing<0?!front:front,braking)
       ctx.restore()
     }
     if(sideAlpha>0){
       ctx.save()
-      ctx.globalAlpha=sideAlpha
+      ctx.globalAlpha*=sideAlpha
       rivalProfile(model,paint,Math.sign(flank),sideWidth,braking)
       ctx.restore()
     }
@@ -2812,6 +2812,42 @@ function rivalDrivingOffset(track,driver,pos){
   const turn=tracks[track].turns[driver.next-1]
   return turn?turn.direction*drivingLine(driver.message,pos-turn.start)*.52:0
 }
+// Road-space pass layout. The preferred grid side is only a preference:
+// reserve enough space for both cars and the whole rendered body at the edge.
+const roadHalfWidth=395, roadStripe=roadHalfWidth*.96, rivalScale=2.6
+const passingSides=[]
+let passingRace="", passingTick=-1
+function rivalPassSpace(s,id,playerLane,remembered,forecast=[playerLane]){
+  const rival=s.rivals[id-1], preferred=rival.identity%2?1:-1
+  const bodyHalf=(rivalModels[rival.identity%rivalModels.length].half+12)*rivalScale
+  const edge=roadStripe-bodyHalf-6, clearance=73+bodyHalf+13
+  const roomNow=side=>edge-side*playerLane
+  const roomAhead=side=>edge-Math.max(...forecast.map(lane=>side*lane))
+  let side=remembered??preferred
+  // Prefer a side that will still fit as the chosen corner line develops.
+  // Don't thrash between sides when a line is tight in both directions.
+  if((roomNow(side)<clearance&&roomNow(-side)>roomNow(side))||
+    (roomAhead(side)<clearance+16&&roomAhead(-side)>=clearance+16))side=-side
+  return {side,edge,clearance,bodyHalf,bias:side}
+}
+function passLaneForecast(s,pos,fx,blend){
+  const lanes=[fx.lane],travel=s.cars[0].speed/scale
+  for(const ticks of [6,12,18])
+    lanes.push(maneuver(s,pos+travel*ticks,blend+ticks,fx.rivalSide??1).lane)
+  return lanes
+}
+function passingBias(route,tick){
+  const u=Math.max(0,Math.min(1,(tick-route.since)/8))
+  return route.from+(route.side-route.from)*u*u*(3-2*u)
+}
+function rivalRoadLane(s,id,gap,playerLane,at,space){
+  const rival=s.rivals[id-1]
+  const gridLane=(rival.identity%2?1:-1)*(s.cars.length>3?86+Math.floor(rival.identity/2)%3*92:137)
+  const ordinary=gridLane+rivalDrivingOffset(s.track,rival,at)
+  const adjacent=playerLane+space.bias*(space.clearance+Math.floor(rival.identity/2)%3*7)
+  const u=Math.max(0,Math.min(1,(86-gap)/66)), near=u*u*(3-2*u)
+  return Math.max(-space.edge,Math.min(space.edge,ordinary+(adjacent-ordinary)*near))
+}
 // React to lateral speed on the already-rendered driving line. A gentle
 // correction or ordinary passing projection is not a tire-smoking swerve.
 function rivalVisualPose(s,id,blend,reduced,pos){
@@ -2847,7 +2883,7 @@ function maneuver(s,pos,progress,side){
   if(name==="Break tow")power=.48*pulse(9)
   const steering=(line(x+14)-line(x-14))*.005
   return {lane,power,steering,lift:name==="Cool tires"?pulse(12):0,
-    draft:name==="Slipstream"?pulse(16):0,slip:name==="Lost traction"?pulse(10):0}
+    draft:name==="Slipstream"?pulse(16):0,slip:name==="Lost traction"?pulse(10):0,rivalSide:side}
 }
 
 // Sample the driven wheel paths in circuit coordinates, not in screen
@@ -2858,7 +2894,7 @@ const rubberLife=65, rubberLimit=144
 const rubberInk=Array.from({length:rubberLife},(_,age)=>"#201b2b"+Math.round(168*(1-age/rubberLife)).toString(16).padStart(2,"0"))
 const rubberCore=Array.from({length:rubberLife},(_,age)=>"#0f0c14"+Math.round(224*(1-age/rubberLife)).toString(16).padStart(2,"0"))
 let rubberTick=-1
-function sampleRubber(s,active,preview){
+function sampleRubber(s,active,preview,playerLane=0,spaces=[]){
   const tick=s.cars[0].tick
   if(preview||mode==="grid"||mode==="garage"||tick<rubberTick){
     rubberTick=-1
@@ -2881,8 +2917,8 @@ function sampleRubber(s,active,preview){
     if(!hard&&!bite)return
     const old=(previousCars[id]?.position??car.position)/scale
     const start=Math.max(0,Math.min(z-2,Math.max(z-28,old<z?old:z-Math.max(4,travel))))
-    const lane=id?laneSide(id)*(s.cars.length>3?86+Math.floor(driver.identity/2)%3*92:137):0
-    const path=at=>lane+(id?1:1/.52)*cornerOffset(at)
+    const space=id?(spaces[id]??rivalPassSpace(s,id,playerLane)):null
+    const path=at=>id?rivalRoadLane(s,id,at-p,playerLane,at,space):cornerOffset(at)/.52
     // Keep an extra footprint at the newest end so tiny back-to-back
     // samples stay connected after the low-resolution perspective pass.
     rubberTrails.push({start,end:z+2,from:path(start),to:path(z),tick,heavy:hard})
@@ -2981,18 +3017,36 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     box(0,166,640,110,theme.edge[1])
     circuitBackdrop(s.track,horizon,pan,pos)
   }
-  sampleRubber(s,mode==="race"||mode==="crash",preview)
   const particlePhase=s.cars[0].tick*.15+(mode==="race"?elapsed*.0015:mode==="crash"?spin*2:0)
   const blend=mode==="race"?elapsed/100:1
-  const ahead=s.cars.map((c,id)=>{
-    const before=previousCars[id].position
+  const raceKey=s.track+":"+s.seed,tick=car.tick
+  if(preview||mode==="grid"||mode==="garage"||passingRace!==raceKey||tick<passingTick)passingSides.length=0
+  passingRace=raceKey
+  passingTick=tick
+  const spaces=[],forecast=passLaneForecast(s,pos,fx,blend),visualTick=tick-1+blend
+  const ahead=s.cars.slice(1).map((c,i)=>{
+    const id=i+1,before=previousCars[id].position
     const at=(before+(c.position-before)*blend)/scale
-    return {id,gap:at-pos,pose:id&&!preview?rivalVisualPose(s,id,blend,reduced,at):null}
-  }).slice(1).sort((a,b)=>b.gap-a.gap)
+    const gap=at-pos
+    if(gap>115||gap<-125)delete passingSides[id]
+    const previous=passingSides[id]
+    const space=rivalPassSpace(s,id,fx.lane,previous?.side,forecast)
+    // Keep the side of a pass consistent. When the driver's chosen line
+    // calls for switching, ease the rival across in simulation time.
+    if(!preview&&gap<=86&&gap>=-110){
+      const route=previous?.side===space.side?previous:
+        {side:space.side,from:previous?passingBias(previous,visualTick):space.side,since:visualTick}
+      passingSides[id]=route
+      space.bias=passingBias(route,visualTick)
+    }
+    spaces[id]=space
+    return {id,gap,at,space,pose:preview?null:rivalVisualPose(s,id,blend,reduced,at)}
+  }).sort((a,b)=>b.gap-a.gap)
+  sampleRubber(s,mode==="race"||mode==="crash",preview,fx.lane,spaces)
   if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
   else {
   for(let i=1;i<=height;i++){
-    const f=i/height, x=center(f), w=f*395, z=pos+depth/f-depth
+    const f=i/height, x=center(f), w=f*roadHalfWidth, z=pos+depth/f-depth
     const surface=z+roadFlow
     const stripe=Math.floor(surface/14)%2
     box(0,horizon+i,640,1,theme.edge[Number(stripe)])
@@ -3026,22 +3080,22 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     }
   }
   drawRoadside(roadside,horizon,height)
-  for(const {id,gap,pose} of ahead){
-    if(gap < -15)continue
+  for(const {id,gap,at,space,pose} of ahead){
+    if(gap<=-15)continue
+    // Use this same projection row for the road edges and the car's tires.
     const f=depth/(depth+Math.max(0,gap)+14)
-    const near=clamp((44-gap)/59)
-    const sweep=near*near*(3-2*near)
-    const r=s.rivals[id-1]
-    const offset=rivalDrivingOffset(s.track,r,pos+gap)
-    const lane=(s.cars.length>3?86+Math.floor(r.identity/2)%3*92:137)*f+520*sweep
-    const shift=offset*f*(1-sweep)
-    const rx=center(f)+shift+laneSide(id)*lane, ry=horizon+height*f+12*sweep
+    const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
     if(!preview&&!reduced&&gap>=0&&gap<105){
       const car=s.cars[id]
       if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
         wheelParticles(rx,ry,f,particlePhase+id*.43,"spray")
     }
-    rival(rx,ry,2.6*f+1.6*sweep,id,false,pose)
+    if(gap<0){
+      ctx.save()
+      ctx.globalAlpha*=clamp(1+gap/15)
+    }
+    rival(rx,ry,rivalScale*f,id,false,pose)
+    if(gap<0)ctx.restore()
   }
   }
   if(s.track===1){
@@ -3083,7 +3137,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     ctx.clip()
     poly("#664037",222,240,248,225,259,225,286,240)
     ctx.setTransform(1,0,0,1,0,Math.abs(shake*Math.sin(spin*115)))
-    for(const {gap,id,pose} of ahead)if(gap<0 && laneSide(id)===d){
+    for(const {gap,id,space,pose} of ahead)if(gap<0 && space.side===d){
       const drift=clamp(1+gap/38)
       rival(320+d*(254+65*drift*drift),238,.8/(1-gap/100),id,true,pose)
       break
