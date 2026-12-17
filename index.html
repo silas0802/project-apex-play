@@ -478,15 +478,20 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
   }
 }
 
-/* Quiet, persistent Garage notifications. Hover/focus and tile selection
-   still work independently of the amber glow. */
-#garageTypes button[data-new-part]{position:relative}
+/* Keep the category badge clear of the label on both Garage layouts. */
+#garageTypes button{font:clamp(16px,4.6vw,19px)/1 Pit,Arial,sans-serif}
+#garageTypes button[data-new-part]{position:relative;padding-top:1rem}
 #tacticsLab :is(.part-hotspot,.part-tile,#garageTypes button)[data-new-part]{
   box-shadow:inset 0 0 0 1px #cd7309,0 0 .45rem #f29531b3;
 }
 #tacticsLab :is(.part-hotspot,#garageTypes button)[data-new-part]::after{
-  content:"";position:absolute;top:-.17rem;right:.12rem;width:.44rem;height:.44rem;
-  border-radius:50%;background:#ffbf55;outline:1px solid #783e16;pointer-events:none;
+  content:"NEW";position:absolute;top:-.2rem;right:.14rem;padding:.13rem .38rem;
+  font:900 .75rem/1 Arial,sans-serif;letter-spacing:.045em;color:#311709;
+  background:#ffbe38;border:1px solid #522309;box-shadow:0 2px #51200855;
+  border-radius:3px;pointer-events:none;
+}
+#tacticsLab .part-hotspot[data-new-part]::after{
+  top:0;right:0;translate:6% -85%;font-size:clamp(16px,1.55cqw,22px);
 }
 #tacticsLab .part-tile .part-new-tag{
   display:inline-block;padding:.12em .45em;margin-top:.18em;
@@ -494,7 +499,7 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
 }
 @media (forced-colors:active){
   #tacticsLab :is(.part-hotspot,.part-tile,#garageTypes button)[data-new-part]{border-color:Highlight}
-  #tacticsLab :is(.part-hotspot,#garageTypes button)[data-new-part]::after{background:Highlight;outline-color:ButtonText}
+  #tacticsLab :is(.part-hotspot,#garageTypes button)[data-new-part]::after{background:Highlight;color:HighlightText;border-color:ButtonText}
   #tacticsLab .part-tile .part-new-tag{border:1px solid Highlight}
 }
 
