@@ -107,8 +107,6 @@ dialog .primary{font-size:15px}
   background-image:radial-gradient(ellipse at 85% 12%,#fff5db88,transparent 58%),linear-gradient(103deg,#bc5f2320,transparent 35%,#fff9e449 62%,#bc5f2312);
   font:500 var(--ui-size)/1.4 var(--ui);
 }
-body[data-apex-text="small"] .rp{--ui-size:14px}
-body[data-apex-text="large"] .rp{--ui-size:18px}
 .rp h1,.rp h2,.rp h3,.rp h4,.rp p,.rp ul{margin:0;text-shadow:none}
 .rp h1,.rp h2,.rp h3,.rp h4{font-family:var(--title);font-weight:950;line-height:1;letter-spacing:-.04em}
 .rp h1,.rp h2{font-style:italic}
@@ -168,7 +166,6 @@ body:has(#intro:not([hidden])) #scene{visibility:hidden;position:absolute;inset:
 .settings-choice label:has(input[type=checkbox]){width:100%;justify-content:space-between;flex-direction:row-reverse}
 .help-actions{display:flex;flex-wrap:wrap;gap:.45rem;padding-top:.7rem}
 .help-actions button{flex:1 1 auto}
-#textSizeSetting{min-width:0}
 .settings-block{border:1px solid var(--rule);padding:.9rem}
 .settings-block h3,.workshop-title{font:900 italic 1.2em/1.15 var(--title);background:var(--red);color:#fff5e3;padding:.45em .62em;text-transform:uppercase}
 .settings-block h3{margin:-.9rem -.9rem .62rem}
@@ -216,9 +213,6 @@ body:has(#intro:not([hidden])) #scene{visibility:hidden;position:absolute;inset:
 .workshop-footer #labStatus{flex:1;min-width:12em;font-size:.83em}
 body[data-apex-motion=reduced] .wave i{animation:none}
 body[data-apex-motion=reduced] .dial #needle{transition:none}
-body[data-apex-text=large] #panel{font-size:max(15px,1.38cqw)}
-body[data-apex-text=large] #panel .pick,body[data-apex-text=large] #panel small{font-size:max(15px,1.3cqw)}
-body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{font-size:max(11px,1cqw)}
 @media(max-width:900px){
   .settings-layout{grid-template-columns:minmax(0,1fr)}
   .workshop-main{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
@@ -324,14 +318,9 @@ body[data-apex-text=small] #panel .pick,body[data-apex-text=small] #panel small{
 .settings-slider output{font:inherit;text-align:right}
 .settings-slider input{appearance:none;width:100%;height:1.2cqw;background:linear-gradient(to right,var(--red) var(--volume-fill),#29191436 0)}
 .settings-slider input::-webkit-slider-thumb{appearance:none;width:1.85cqw;height:2.5cqw;border:.24cqw solid;border-radius:.4cqw;background:var(--paper)}
+.settings-content .settings-slider{border-top:0;border-bottom:1px solid var(--rule)}
 .settings-choice label{position:relative;min-height:0;height:100%}
 .settings-choice input[type=checkbox]{width:2cqw;height:2cqw;cursor:pointer}
-#textSizeSetting{flex-wrap:nowrap;gap:.4cqw;border-bottom:1px solid var(--rule)}
-#textSizeSetting legend{float:left;line-height:6.25cqw;margin-right:auto}
-#textSizeSetting input{position:absolute;opacity:0}
-#textSizeSetting span{display:grid;place-items:center;width:5cqw;height:3.6cqw;border:.14cqw solid var(--red);border-radius:.35cqw}
-#textSizeSetting :checked+span{background:var(--red);color:var(--paper)}
-#textSizeSetting :focus-visible+span{outline:.2cqw solid var(--ink)}
 .help-actions{padding:0;gap:.6cqw;flex-wrap:nowrap}
 #programOptions .help-actions button{font:1.95cqw Pit;padding:.6cqw .4cqw}
 #programOptions .settings-actions{margin:0;padding:0 4cqw;font:1.6cqw Pit}
@@ -628,6 +617,23 @@ dialog.pitMenu{width:min(90vw,390px);background:var(--paper);color:var(--ink);bo
 .pitMenu #resumeRace{background:var(--red);color:var(--paper)}
 .pitMenu button:is(:hover,:focus-visible){outline:2px solid var(--red);outline-offset:2px}
 
+/* Scale the interface around its screen anchors. Keep the track and menu art full bleed. */
+main > dialog, #intro :is(.program-brand,.program-nav button,.program-tools,.program-footer > *),
+#raceHeader > *, #hud span, #panel, #radio, #loadout, #grip, #raceComic,
+#startLamps, #cue, #toast:not(:empty){scale:var(--ui-scale,1)}
+#intro .program-brand, #raceHeader > :first-child, #hud span:first-child, #radio{transform-origin:left top}
+/* Keep the skewed menu buttons aligned with their original top edge. */
+#intro .program-nav button{transform-origin:left center;translate:0 calc((var(--ui-scale,1) - 1) * 50%)}
+#raceHeader button, #hud span:last-child, #loadout, #raceComic{transform-origin:right top}
+#grip{transform-origin:right bottom}
+#panel{transform-origin:center bottom}
+/* These overlays are already translated left by half their own width. */
+#startLamps, #cue, #toast:not(:empty){transform-origin:left top}
+@media(max-aspect-ratio:1/1){
+  #panel{transform-origin:center top}
+  #intro .program-nav button{transform-origin:center;translate:none}
+}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
@@ -698,11 +704,10 @@ dialog.pitMenu{width:min(90vw,390px);background:var(--paper);color:var(--ink);bo
   <div class="settings-content">
     <section class="settings-block" aria-labelledby="settingsDisplay">
       <h3 id="settingsDisplay" tabindex="-1">Display</h3>
-      <fieldset class="settings-choice" id="textSizeSetting"><legend>Text size</legend>
-        <label><input name="apexText" value="small" type="radio" aria-label="Small"> <span>S</span></label>
-        <label><input name="apexText" value="medium" type="radio" aria-label="Medium"> <span>M</span></label>
-        <label><input name="apexText" value="large" type="radio" aria-label="Large"> <span>L</span></label>
-      </fieldset>
+      <label class="settings-slider" for="uiScale"><span>UI scale</span>
+        <input id="uiScale" type="range" min="70" max="100" step="1">
+        <output id="uiScaleValue" for="uiScale">85%</output>
+      </label>
       <div class="settings-choice" id="motionSetting">
         <label><input id="reducedMotion" type="checkbox"> Reduced motion</label>
       </div>
@@ -2129,14 +2134,14 @@ function raceDebrief(log             )                {
 
 
 
-function normalizePreferences(value         , systemReduce=false)                  {
-  const raw=value && typeof value==="object"?value                            :{}
+function normalizePreferences(value         , systemReduce=false, defaultScale=85)                  {
+  const raw=value && typeof value==="object"?value                                             :{}
   const volume=(v        ,fallback       )=>typeof v==="number"&&Number.isFinite(v)
     ? Math.max(0,Math.min(100,Math.round(v))) : fallback
   return {
     master:volume(raw.master,80), engine:volume(raw.engine,100),
     effects:volume(raw.effects,82), music:volume(raw.music,28),
-    text:raw.text==="small"||raw.text==="large"?raw.text:"medium",
+    uiScale:Math.max(70,volume(raw.uiScale,raw.text==="small"?75:raw.text==="large"?100:defaultScale)),
     reduce:typeof raw.reduce==="boolean"?raw.reduce:systemReduce,
     sound:raw.sound!==false
   }
@@ -2783,7 +2788,7 @@ function wheelParticles(x,y,f,phase,kind,direction=1){
   }
 }
 
-function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
+function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   // Use one canonical phase so equivalent loops have the same depth ties.
   roadFlow%=roadTexturePeriod
   const {turns,race}=tracks[s.track]
@@ -2953,6 +2958,10 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
     }
     ctx.restore()
   }
+  ctx.save()
+  ctx.translate(320,280)
+  ctx.scale(uiScale,uiScale)
+  ctx.translate(-320,-280)
   box(222,253,196,54,"#a63827")
   box(224,255,192,50,"#160f0c")
   for(let i=0;i<20;i++)box(231+9*i,261,7,5,i<car.speed*20/s.maxSpeed?(i<15?"#ffdfb3":"#ff625e"):"#584333")
@@ -2960,6 +2969,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0){
   label("KM/H",378,286,10)
   label("MAX "+s.maxSpeed,378,298,8,"#ffbd89")
   label("P"+rank(s),260,290,16,"#ffdfb3")
+  ctx.restore()
   ctx.beginPath()
   ctx.arc(320,370,135,Math.PI,Math.PI*2)
   ctx.lineWidth=19
@@ -3429,13 +3439,19 @@ function renderRaceDebrief(panel,log){
 
 const preferencesKey="apex.preferences.v1"
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)")
-let preferences=normalizePreferences(null,motionQuery.matches)
+const defaultScale=()=>matchMedia("(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3)").matches?85:100
+let preferences=normalizePreferences(null,motionQuery.matches,defaultScale())
 let preferencesPersisted=true
-try{preferences=normalizePreferences(JSON.parse(localStorage.getItem(preferencesKey)),motionQuery.matches)}
+try{preferences=normalizePreferences(JSON.parse(localStorage.getItem(preferencesKey)),motionQuery.matches,defaultScale())}
 catch{preferencesPersisted=false}
 
 function applyPreferences(){
-  document.body.dataset.apexText=preferences.text
+  const scale=preferences.uiScale
+  document.body.style.setProperty("--ui-scale",scale/100)
+  $("uiScale").value=scale
+  $("uiScale").style.setProperty("--volume-fill",(scale-70)/30*100+"%")
+  $("uiScaleValue").value=scale+"%"
+  $("uiScale").setAttribute("aria-valuetext",scale+"%")
   document.body.dataset.apexMotion=preferences.reduce?"reduced":"full"
   for(const key of ["master","engine","effects","music"]){
     $(key+"Volume").value=preferences[key]
@@ -3444,12 +3460,11 @@ function applyPreferences(){
   }
   $("soundEnabled").checked=preferences.sound
   $("reducedMotion").checked=preferences.reduce
-  document.querySelectorAll("[name=apexText]").forEach(b=>b.checked=b.value===preferences.text)
   $("optionsStatus").textContent=preferencesPersisted?"":"Settings apply for this browser session only."
 }
 
 function setPreferences(patch){
-  preferences=normalizePreferences({...preferences,...patch},motionQuery.matches)
+  preferences=normalizePreferences({...preferences,...patch},motionQuery.matches,defaultScale())
   try{localStorage.setItem(preferencesKey,JSON.stringify(preferences));preferencesPersisted=true}
   catch{preferencesPersisted=false}
   applyPreferences()
@@ -4082,12 +4097,16 @@ $("soundEnabled").onchange=e=>{
   if(sound){initAudio();audio?.feedback("change")}
 }
 $("reducedMotion").onchange=e=>updateOptionState({reduce:e.target.checked})
-document.querySelectorAll("[name=apexText]").forEach(input=>input.onchange=()=>updateOptionState({text:input.value}))
+// Keep the range track stationary under the pointer until the drag ends.
+$("uiScale").onpointerdown=()=>optionsDialog.style.scale=getComputedStyle(optionsDialog).scale
+for(const event of ["pointerup","pointercancel","blur"])
+  window.addEventListener(event,()=>optionsDialog.style.removeProperty("scale"))
+$("uiScale").oninput=e=>updateOptionState({uiScale:Number(e.target.value)})
 $("resetOptions").onclick=()=>{
   const shouldStart=!sound
   tutorial.enabled=tipsControl.checked=true
   saveTutorial()
-  updateOptionState(normalizePreferences(null,motionQuery.matches))
+  updateOptionState(normalizePreferences(null,motionQuery.matches,defaultScale()))
   if(shouldStart){initAudio();audio?.feedback("change")}
 }
 $("programLogs").onclick=openLogs
@@ -4425,7 +4444,7 @@ function previewTrack(){
   previousCars=state.cars
   $("profile").textContent=venue().name+" · "+venue().note+" · "+laps+" laps"
   if(raceSetup.open){
-    draw(state,0,0,false,0,{lane:0,power:0,steering:0},true)
+    draw(state,0,0,false,0,{lane:0,power:0,steering:0},true,0,preferences.uiScale/100)
     $("circuitView").getContext("2d").drawImage($("scene"),0,0)
   }
 }
@@ -4803,7 +4822,7 @@ function frame(now){
   const thinking=mode==="decision"&&!document.querySelector("dialog[open]")
   audio?.update(p.speed/scale,(running||thinking||mode==="crash")&&!document.hidden&&crashMs<975,
     thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1,running&&surface?.road<0)
-  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow)
+  draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
     if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+(hybridCapacity(state)?"Charge "+state.charge+"/"+hybridCapacity(state)+"<br>":"")+state.build.filter(id=>partClass(id)===2).map(id=>{
