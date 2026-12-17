@@ -681,6 +681,25 @@ main > dialog, #intro :is(.program-brand,.program-nav button,.program-tools,.pro
 #intro .program-nav button{transform-origin:left center;translate:0 calc((var(--ui-scale,1) - 1) * 50%)}
 #raceHeader button, #hud span:last-child, #loadout, #raceComic{transform-origin:right top}
 #grip{transform-origin:right bottom}
+#chargeMeter{
+  position:absolute;bottom:2%;left:2%;pointer-events:none;
+  width:7.6cqw;height:11.5cqw;scale:var(--ui-scale,1);transform-origin:left bottom;
+  display:grid;grid-template-rows:28% 1fr auto;justify-items:center;gap:.32cqw;
+  padding:.42cqw .65cqw;background:linear-gradient(120deg,#453438,#16131b 65%);
+  border:.22cqw solid #ffe3b2;border-radius:1cqw;
+  box-shadow:0 0 0 .28cqw #26191a,0 .35cqw .45cqw #110e15;
+  color:#fff1d2;font:2.2cqw/1 Pit,Arial,sans-serif;
+}
+#chargeMeter svg{height:100%;max-width:100%}
+#chargeMeter .cells{display:flex;flex-direction:column-reverse;width:100%;gap:.23cqw;transform:skewX(-9deg)}
+#chargeMeter i{flex:1;background:#514244;box-shadow:inset 0 1px #0006}
+#chargeMeter .lit{background:linear-gradient(90deg,#12c69e,#a5ffe9);box-shadow:0 0 .4cqw #38ebbe66}
+@media(max-aspect-ratio:1/1){
+  #chargeMeter{width:9cqw;height:13cqw;font-size:2.8cqw;scale:1}
+}
+@media(min-aspect-ratio:1/1) and (max-height:510px){
+  main:has(#panel:not([hidden])) #chargeMeter{left:.55%;width:4.5cqw;padding-inline:.35cqw;font-size:1.75cqw;scale:1}
+}
 #panel{transform-origin:center bottom}
 /* These overlays are already translated left by half their own width. */
 #startLamps, #cue, #toast:not(:empty){transform-origin:left top}
@@ -861,7 +880,14 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 #panel #choices .decision-main small{
   display:inline;color:#ffe1bf;margin:0;font:600 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere;
 }
-.decision-status{display:flex;align-items:center;width:100%;min-height:20px;gap:3px}
+.decision-status,.drive-effects{display:flex;align-items:center;flex-wrap:wrap;width:100%;min-height:20px;gap:3px}
+.drive-effects,.card-effect{font:700 clamp(11px,1cqw,14px)/1.1 Arial,sans-serif;text-transform:none}
+.drive-effects{gap:2px 6px}
+.effect-duration{padding-left:4px;border-left:1px solid #aa8563;color:#69412a;white-space:nowrap}
+.card-effect{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.card-effect svg{width:24px;height:18px}
+.card-effect[data-effect=charge]{color:#005d50}
+.decision-status:has(.grip-change) .card-effect svg{width:20px}
 .decision-status .after,.grip-change{display:inline-flex;align-items:center}
 .grip-change.gain{color:#00683e}
 .grip-change.loss{color:#b02016}
@@ -895,6 +921,8 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 @media (min-aspect-ratio:1/1) and (max-width:980px){
   #choices .decision-main + .decision-indicators{padding-inline:5px;gap:2px}
   #choices .decision-main + .decision-indicators .risk-bars{gap:1px}
+  .drive-effects{gap:2px 4px}
+  .card-effect svg{width:21px}
 }
 @media (max-aspect-ratio:1/1){
   #panel:has(.decision-head){left:0;bottom:auto;width:100%;translate:none;border-inline:0;padding:9px 10px 11px}
@@ -910,7 +938,17 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
     border:0;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);
   }
   #choices .decision-main + .decision-indicators .decision-speed{white-space:nowrap;font-size:12px}
+  #choices .drive-effects{width:clamp(124px,36vw,170px);gap:2px 4px}
+  #choices .drive-effects svg{width:21px}
   #choices .decision-exit{grid-row:2;font-size:11px;width:100%}
+}
+@media(max-aspect-ratio:1/1) and (max-height:640px){
+  #panel:has(#choices[data-dense=true] .drive-effects){padding-block:5px}
+  #panel:has(#choices[data-dense=true] .drive-effects) .decision-head{margin-bottom:4px}
+  #choices[data-dense=true]:has(.drive-effects){gap:3px}
+  #panel #choices[data-dense=true] .pick:has(.drive-effects){min-height:50px;gap:4px}
+  #choices[data-dense=true] .drive-effects{gap:1px 3px}
+  #choices[data-dense=true] .drive-effects svg{width:18px;height:16px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:510px){
   #panel:has(.decision-head){width:80%;left:45.5%}
@@ -1192,6 +1230,7 @@ body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
   <div class="grid-bulbs" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div><div id="racePulse" aria-hidden="true"></div><div id="raceComic" role="status" hidden></div>
+<div id="chargeMeter" role="meter" aria-label="Stored charge" aria-valuemin="0" hidden></div>
 <button id="grip" aria-haspopup="dialog" title="Open tire grip guide">Grip guide ?</button>
 <dialog id="guide" aria-labelledby="guideTitle">
 <h2 id="guideTitle">Tire grip</h2>
@@ -2291,19 +2330,25 @@ function rivalChoice(s        , d        , id        ) {
   return roll < push + (final?.15:0) ? 1 : 0
 }
 
+// Shared by the card preview and commitment. Spin rewards happen later at entry.
+function chargeAfterChoice(d       ,pick       ,speed       ){
+  const capacity=hybridCapacity(d)
+  if(!capacity)return d.charge
+  if(pick.name==="Discharge"||pick.name==="Empty the Tank")return 0
+  const b=d.careerBuild
+  const dynamo=b?.wheels.id==="dynamo"?Math.max(0,d.grip-pick.grip):0
+  const braking=b?.suspension.id==="kinetic"&&"speed" in pick&&speed-pick.speed>=40?1:0
+  return Math.min(capacity,Math.max(0,d.charge-(pick.chargeSpend??0))+dynamo+(pick.chargeGain??braking))
+}
+function holdsSpeed(pick       ){return pick.name==="Charge Up"||pick.holdSpeed===true}
+
 function commitTactic(s        ,d        ,id        ,choice        ) {
   const {turns,limit,race}=tracks[s.track]
   const pick=options(id===0?s:{...d,cars:s.cars},id)[choice]
-  const capacity=hybridCapacity(d)
-  const b=d.careerBuild
   if(manualEvent(d))d.tow=pick.name==="Slipstream"||pick.name==="Corner Draft"||pick.name==="Chain Draft"
-  d.holdSpeed=pick.name==="Charge Up"||pick.holdSpeed===true
+  d.holdSpeed=holdsSpeed(pick)
   d.overRev=pick.overRev??0
-  if(capacity){
-    const spend=b?.wheels.id==="dynamo"?Math.max(0,d.grip-pick.grip):0
-    const braking=b?.suspension.id==="kinetic"&&"speed" in pick&&s.cars[id] .speed-pick.speed>=40?1:0
-    d.charge=(pick.name==="Discharge"||pick.name==="Empty the Tank")?0:Math.min(capacity,Math.max(0,d.charge-(pick.chargeSpend??0))+spend+(pick.chargeGain??braking))
-  }
+  d.charge=chargeAfterChoice(d,pick,s.cars[id] .speed)
   if(id===0&&manualEvent(d))d.moves={...d.moves,[pick.name]:(d.moves[pick.name]??0)+1}
   d.lastChoice=choice
   d.workshopPrevious=pick.name
@@ -4942,6 +4987,74 @@ function playUiStreak(scene){
   streakAnimation=a
 }
 
+// Small, self-contained illustrations for the instrument strip.
+const effectArt={
+  charge:`<rect x="3" y="5" width="25" height="15" rx="3" fill="#22202a"/>
+    <path d="M28 9h3v7h-3M5 8h19v9H5z" fill="#168478"/>
+    <path d="M16 1h7l-6 9h6L10 23l4-10H8Z" fill="#ffe05a" stroke="#38251a" stroke-width="1.5"/>`,
+  draft:`<path d="M4 13 8 3h7l3 10ZM17 23l3-10h8l3 10Z" fill="#312331"/>
+    <path d="M6 11h10M19 21h10" stroke="#f45226" stroke-width="3"/>
+    <path d="M9 6h5M21 16h6" stroke="#fff1cd" stroke-width="2"/>
+    <path d="M3 16h7l4 4m-12 0h6l3 3" fill="none" stroke="#12716d" stroke-width="2"/>`,
+  pull:`<path d="M1 7h10M4 12h10M1 17h10" stroke="#853a20" stroke-width="2"/>
+    <path d="M10 3h7l7 9-7 9h-7l7-9Z" fill="#e44b1f"/>
+    <path d="M19 3h6l7 9-7 9h-6l7-9Z" fill="#34212a"/>`,
+  hold:`<circle cx="14" cy="12" r="11" fill="#2c2025"/>
+    <path d="M6 13a8 8 0 0 1 16 0" fill="none" stroke="#ffb747" stroke-width="3" stroke-dasharray="4 1"/>
+    <path d="M13 16 19 6l-3 11Z" fill="#fff1d2"/>
+    <rect x="18" y="11" width="13" height="12" rx="2" fill="#167065"/>
+    <path stroke="#fff1d2" stroke-width="2" d="M21 15h7m-7 4h7"/>`,
+  pace:`<path d="M5 4h15l-4 18H1Z" fill="#30212a"/>
+    <path d="M7 8h9M6 13h9M5 18h9" stroke="#ffbf6a" stroke-width="2"/>
+    <path d="M25 21V5m-5 5 5-6 5 6" fill="none" stroke="#087464" stroke-width="3"/>`,
+  lift:`<path d="M2 5h16l-3 16H0Z" fill="#30212a"/>
+    <path d="M5 9h9M4 13h9M3 17h9" stroke="#ffbf6a" stroke-width="2"/>
+    <path d="M25 3v16m-5-5 5 6 5-6" fill="none" stroke="#b6291b" stroke-width="3"/>`,
+  limit:`<path d="M2 20a14 14 0 0 1 28 0Z" fill="#30212a"/>
+    <path d="M6 18a10 10 0 0 1 20 0" fill="none" stroke="#ffb14d" stroke-width="3"/>
+    <path d="m14 18 12-9-9 10Z" fill="#ff5234"/>
+    <path d="M2 3h28" stroke="#ba2918" stroke-width="3"/>`
+}
+function effectIcon(kind){
+  return `<svg aria-hidden="true" viewBox="0 0 32 24">${effectArt[kind]}</svg>`
+}
+function effectReadout(kind,text,label=text){
+  return `<span class="card-effect" data-effect="${kind}" role="img" aria-label="${label}" title="${label}">${effectIcon(kind)}${text}</span>`
+}
+function chargeEffect(o){
+  if(!hybridCapacity(state))return ""
+  const delta=chargeAfterChoice(state,o,state.cars[0].speed)-state.charge
+  if(!delta)return ""
+  return effectReadout("charge",delta>0?"+"+delta:"−"+Math.abs(delta),
+    (delta>0?"Gain ":"Spend ")+Math.abs(delta)+" charge")
+}
+function driveEffects(o){
+  const draft=["Slipstream","Corner Draft","Chain Draft","Bump Draft Coupler","Slingshot"].includes(o.name)
+  const icons=[]
+  if(draft)icons.push(effectReadout("draft","Draft",o.name==="Slingshot"?"Convert tow to acceleration":"Draft"))
+  if(Number.isFinite(o.boost)){
+    if(holdsSpeed(o))icons.push(effectReadout("hold","Hold speed"))
+    else if(o.boost>0){
+      const amount="+"+Number(o.boost.toFixed(2))
+      icons.push(effectReadout("pull",amount,"Pull "+amount))
+    }
+    else if(o.boost<0)icons.push(effectReadout("lift","Lift "+o.boost))
+    else icons.push(effectReadout("pace","Normal accel.","Normal acceleration"))
+    if(o.ticks)icons.push(`<span class="effect-duration">${o.ticks/10} s</span>`)
+    if(o.overRev)icons.push(effectReadout("limit","+"+o.overRev+" km/h","Speed limit +"+o.overRev+" km/h"))
+  }
+  return icons.length?`<span class="drive-effects">${icons.join("")}</span>`:""
+}
+function showCharge(){
+  const meter=$("chargeMeter"),cap=hybridCapacity(state)
+  meter.hidden=!cap||!["grid","race","decision"].includes(mode)
+  if(meter.hidden)return
+  meter.setAttribute("aria-valuemax",cap)
+  meter.setAttribute("aria-valuenow",state.charge)
+  meter.innerHTML=`${effectIcon("charge")}<span class="cells">${Array.from({length:cap},(_,i)=>
+    `<i class="${i<state.charge?"lit":""}"></i>`).join("")}</span><b>${state.charge}/${cap}</b>`
+}
+
 let state=start(), mode="intro", last=0, elapsed=0, visual=0
 let previousCars=state.cars
 let roadFlow=0
@@ -5111,6 +5224,7 @@ function decisionIndicators(o,speeds=[],exit,baseline){
     : `<path d="M12 2 23 21H1Z" stroke="#43251c" stroke-width="2" stroke-linejoin="round" fill="${level>=3?"#ed4934":"#ffbc32"}"/><path fill="#321b12" d="M10 8h4l-1 7h-2Zm.5 8h3v3h-3Z"/>`
   const speedLabel=hasSpeed?"Target corner entry speed: "+o.speed+" km/h":""
   return `<span class="decision-indicators">
+    ${driveEffects(o)}
     ${hasSpeed?`<span class="decision-speed" role="img" aria-label="${speedLabel}" title="${speedLabel}"><svg aria-hidden="true" viewBox="0 0 36 24">
       <path d="M1 22v-3a17 17 0 0 1 34 0v3Z" fill="#261d21"/>
       <path d="M5 19a13 13 0 0 1 21-10" fill="none" stroke="#ffe0a2" stroke-width="4" stroke-dasharray="4 1.5"/>
@@ -5121,6 +5235,7 @@ function decisionIndicators(o,speeds=[],exit,baseline){
     ${exitIndicator(exit,baseline)}
     <span class="decision-status">
       <span class="after">${Number.isFinite(o.grip)?gripChange(o.grip):""}</span>
+      ${chargeEffect(o)}
       <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
     </span>
   </span>`
@@ -5128,9 +5243,11 @@ function decisionIndicators(o,speeds=[],exit,baseline){
 function decisionEffect(o,exit){
   const detail=Number.isFinite(o.speed)?o.detail.replace(new RegExp("^"+o.speed+" km/h(?:\\s*·\\s*|$)"),""):o.detail
   const text=(o.system===12?"1×/lap":o.system?"1×":"")
+  if(Number.isFinite(o.boost)&&!isWorkshopUpgrade(o.system))return text
   // Entry-only grip bonuses are separate from the tire balance.
   const effects=detail.split(" · ").filter(s=>!/^(?:(?:Recover|Restore) )?(?:\+?\d+ )?grip$/i.test(s)
-    &&!(Number.isFinite(exit)&&/^(Fast exit|Small exit boost|Exit \+[\d.]+)$/.test(s)))
+    &&!/^\+\d+ charge$/.test(s)
+    &&!(Number.isFinite(exit)&&/^(Fast exit|Small exit boost|Exit \+[\d.]+|Tow through exit|Convert tow to acceleration)$/.test(s)))
   return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
 function renderDecisionCard(o,i,speeds,exits){
@@ -5698,6 +5815,7 @@ function home(){
   syncAudio()
   previewTrack()
   showGrip()
+  showCharge()
   $("panel").classList.remove("shop")
   for(const id of ["panel","pauseButton","hud","radio","cue","loadout"])$(id).hidden=true
   $("intro").hidden=false
@@ -5712,7 +5830,7 @@ function garage(){
   syncAudio()
   state=start(season.seed,[],eliminationCircuit(season))
   previousCars=state.cars
-  for(const id of ["intro","pauseButton","hud","radio","cue","loadout","grip"])$(id).hidden=true
+  for(const id of ["intro","pauseButton","hud","radio","cue","loadout","grip","chargeMeter"])$(id).hidden=true
   $("toast").textContent=""
   const panel=$("panel")
   panel.hidden=false
@@ -5819,6 +5937,7 @@ function prepareRaceView(){
   resetRaceFeedback()
   syncAudio()
   showGrip()
+  showCharge()
   $("intro").hidden=$("panel").hidden=true
   $("pauseButton").hidden=$("hud").hidden=false
   playUiStreak("grid")
@@ -5850,6 +5969,7 @@ function select(i){
   showGrip()
   mode="race"
   syncAudio()
+  showCharge()
   const riskyDive=/^(Dive inside|Shoot the Gap)$/i.test(tactic.name)&&/^(Medium|High|Extreme) risk$/i.test(tactic.risk)
   const workshopKind=isWorkshopUpgrade(tactic.system)
     ?tactic.grip>grip?"workshop-recovery":"speed" in tactic?"workshop-setup":"workshop-boost":null
@@ -5887,7 +6007,6 @@ function showDecision(){
   const title=straight?venue().straights[state.straights%4]:t.name
   const conditions=decisionConditions(straight,t).split(" · ")
   if(exits.length)conditions.push("Est. exit ± vs Hold line")
-  if(hybridCapacity(state))conditions.push("Charge "+state.charge+"/"+hybridCapacity(state))
   panel.innerHTML=`<div class="decision-head">
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
     <span class="decision-traffic">${traffic}</span>
@@ -5898,10 +6017,11 @@ function showDecision(){
   maybeShowSituationTip(straight,context,gap,choices)
 }
 function tick(){
-  const lastGrip=state.grip, recovering=state.recovery
+  const lastGrip=state.grip,lastCharge=state.charge,recovering=state.recovery
   previousCars=state.cars
   advanceLogged()
   if(state.grip!==lastGrip)showGrip()
+  if(state.charge!==lastCharge)showCharge()
   const p=state.cars[0], panel=$("panel")
   if(state.out&&mode==="race"){
     clearRaceComic()
@@ -5913,6 +6033,7 @@ function tick(){
   }
   if(state.out||p.phase==="finished"){
     mode="end"
+    showCharge()
     if(readRaceSave(!!season)?.log.id===currentLog?.id)clearRaceSave(!!season)
     $("pauseButton").hidden=true
     const place=rank(state), cut=!!season&&place===state.cars.length
@@ -6080,7 +6201,7 @@ function frame(now){
   draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100,cockpit)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
-    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+(hybridCapacity(state)?"Charge "+state.charge+"/"+hybridCapacity(state)+"<br>":"")+state.build.filter(id=>partClass(id)===2).map(id=>{
+    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+state.build.filter(id=>partClass(id)===2).map(id=>{
       const used=id===12?state.aeroLap===currentLap(p.position)-1:state.used.includes(id)
       return (isWorkshopUpgrade(id)?'<span title="'+parts[id][1]+'">'+parts[id][0]+'</span>':parts[id][0])+(used?" · USED":id===12?" · 1×/lap":" · 1×")
     }).join("<br>")
