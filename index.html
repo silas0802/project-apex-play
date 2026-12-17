@@ -3074,6 +3074,23 @@ function rivalDrivingOffset(track,driver,pos){
 // reserve enough space for both cars and the whole rendered body at the edge.
 const roadHalfWidth=395, roadStripe=roadHalfWidth*.96, rivalScale=2.6
 const passingSides=[]
+const mirrorRoutes=[]
+// The blind spot is a band, not a single frame. Lock the side and entry
+// point for each rival: steering and yaw can otherwise rock the measured
+// screen bound back and forth while the cars are still alongside.
+function mirrorRoute(id,gap,clearance,side,preview){
+  if(preview)return null
+  let route=mirrorRoutes[id]
+  if(gap>=0||(route&&gap>=route.entry+5&&clearance<-3)){
+    delete mirrorRoutes[id]
+    return null
+  }
+  if(!route&&clearance>2){
+    route={side,entry:Math.max(-34,gap)}
+    mirrorRoutes[id]=route
+  }
+  return route
+}
 let passingRace="", passingTick=-1
 function rivalPassSpace(s,id,playerLane,remembered,forecast=[playerLane]){
   const rival=s.rivals[id-1], preferred=rival.identity%2?1:-1
@@ -3301,7 +3318,9 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   const particlePhase=s.cars[0].tick*.15+(mode==="race"?elapsed*.0015:mode==="crash"?spin*2:0)
   const blend=mode==="race"?elapsed/100:1
   const raceKey=s.track+":"+s.seed,tick=car.tick
-  if(preview||mode==="grid"||mode==="garage"||passingRace!==raceKey||tick<passingTick)passingSides.length=0
+  if(preview||mode==="grid"||mode==="garage"||passingRace!==raceKey||tick<passingTick){
+    passingSides.length=mirrorRoutes.length=0
+  }
   passingRace=raceKey
   passingTick=tick
   const spaces=[],forecast=passLaneForecast(s,pos,fx,blend),visualTick=tick-1+blend
@@ -3327,12 +3346,13 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
     const model=rivalModels[s.rivals[id-1].identity%rivalModels.length]
     const clearance=gap<0?windshieldClearance(model,pose,rx,ry,rivalScale*f):-1
-    const windshield=!spin&&distanceToCamera>depth/5&&clearance<=0
-    // Enter at the outside of the mirror rather than popping straight into
-    // its center. At longer distances return to the usual rear projection.
-    const mirror=gap<0&&!windshield
-    const mirrorDrift=mirror?Math.max(clamp(1+gap/38),spin?0:1-clamp(clearance/32)):0
-    return {id,gap,at,space,pose,rx,ry,f,windshield,mirror,mirrorDrift}
+    const route=mirrorRoute(id,gap,clearance,space.side,preview)
+    const windshield=!spin&&!route&&distanceToCamera>depth/5&&clearance<=0
+    // Once visible, a reflection moves only with the longitudinal gap, not
+    // momentary steering or a new candidate entering the side mirror.
+    const mirror=Boolean(route),mirrorSide=route?.side??space.side
+    const mirrorDrift=route?1-clamp((route.entry-gap)/30):0
+    return {id,gap,at,space,pose,rx,ry,f,windshield,mirror,mirrorSide,mirrorDrift}
   }).sort((a,b)=>b.gap-a.gap)
   sampleRubber(s,mode==="race"||mode==="crash",preview,fx.lane,spaces)
   if(spin)skidRoad(pos,angle,center,spin,s.out,theme,wetTurns,roadFlow)
@@ -3421,9 +3441,12 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
     ctx.clip()
     poly("#664037",222,240,248,225,259,225,286,240)
     ctx.setTransform(1,0,0,1,0,Math.abs(shake*Math.sin(spin*115)))
-    for(const {gap,id,space,pose,mirror,mirrorDrift} of ahead)if(mirror&&space.side===d){
-      rival(320+d*(254+73*mirrorDrift*mirrorDrift),238,.8/(1-gap/100),id,true,pose)
-      break
+    // Paint the whole field far-to-near. An entering or departing car at
+    // the edge of the glass must not replace the rival already in view.
+    for(let i=ahead.length-1;i>=0;i--){
+      const {gap,id,pose,mirror,mirrorSide,mirrorDrift}=ahead[i]
+      if(mirror&&mirrorSide===d)
+        rival(320+d*(254+73*mirrorDrift*mirrorDrift),238,.8/(1-gap/100),id,true,pose)
     }
     ctx.restore()
   }
