@@ -985,6 +985,7 @@ const garageParts={
 
 
 
+
 const garageDefaults={
   engine:"stock-engine",wheels:"stock-wheels",spoiler:"stock-spoiler",
   chassis:"stock-chassis",suspension:"stock-suspension"
@@ -1026,7 +1027,10 @@ function normalizeGarage(value        )               {
     const part=picked[slot]
     if(validGaragePart(part)&&garageParts[part].slot===slot&&owned[part]!==undefined)equipped[slot]=part
   }
-  return {owned,equipped}
+  // Only the first three terminal attempt IDs are needed for starter rewards.
+  const starterRunIds=Array.isArray(raw.starterRunIds)
+    ? [...new Set(raw.starterRunIds.filter((id)             =>typeof id==="string"&&id.length>0&&id.length<=80))].slice(0,3) : []
+  return {owned,equipped,starterRunIds}
 }
 function garageBuild(p               )            {
   return Object.fromEntries(garageSlots.map(slot=>{
@@ -1933,14 +1937,15 @@ function finishOrder(s       ){
 
 
 
+
 // Race numbers are one-based. Rivals use persistent roster IDs, never grid slots.
 const challenges                                      ={
-  hybrid:{race:1,top:3},
+  hybrid:{runs:2},
   "spin-drive":{equipped:"compliance-suspension",move:["Settle chassis",2],top:5},
   "ram-air":{equipped:"draft-chassis",move:["Slingshot",2],top:4},
   "high-rev":{race:5,top:1},
   "short-ratio-engine":{equipped:"launch",race:3,top:3},
-  rain:{race:2,top:5},
+  rain:{runs:1},
   slicks:{equipped:"rain",race:6,top:3},
   drift:{equipped:"spin-drive",move:["Controlled Spin",3],top:4},
   dynamo:{equipped:"hybrid",move:["Discharge",2],top:3},
@@ -1955,7 +1960,7 @@ const challenges                                      ={
   gyro:{equipped:"spin-drive",move:["Controlled Spin",1],race:9,top:2},
   lightweight:{race:10,top:1},
   launch:{rival:2,equipped:"compliance-suspension",top:6},
-  "rival-suspension":{rival:1,move:["Cover inside",1]},
+  "rival-suspension":{runs:3},
   reactive:{equipped:"rival-suspension",move:["Cover inside",2],top:3},
   rotary:{equipped:"spin-drive",upgrade:7,move:["Controlled Spin",2]},
   kinetic:{equipped:"rain",encounter:"Standing Water",top:4},
@@ -1964,6 +1969,7 @@ const challenges                                      ={
 function challengeLabel(id           ){
   const c=challenges[id]
   if(!c)return "Stock"
+  if(c.runs)return "Complete "+c.runs+" Elimination run"+(c.runs===1?"":"s")
   const goal=c.top===1?"Win":c.top?"Top "+c.top:"Survive"
   const rules=[goal+(c.race?(c.top===1?" race ":" in race ")+c.race:" in Elimination")]
   if(c.rival!==undefined)rules.push(roster[c.rival] .name+" eliminated")
@@ -1982,7 +1988,7 @@ function finishAchievements(p               ,s       ,race       ,order         
   const eliminated=s.rivals[order.at(-1) -1] .identity
   for(const id of Object.keys(challenges)                ){
     const c=challenges[id]
-    if(owned[id]!==undefined||c.race&&race!==c.race||c.top&&place>c.top)continue
+    if(c.runs||owned[id]!==undefined||c.race&&race!==c.race||c.top&&place>c.top)continue
     if(c.rival!==undefined&&eliminated!==c.rival)continue
     if(c.equipped&&s.careerBuild?.[garageParts[c.equipped].slot].id!==c.equipped)continue
     if(c.upgrade!==undefined&&!s.build.includes(c.upgrade))continue
@@ -1995,6 +2001,26 @@ function finishAchievements(p               ,s       ,race       ,order         
     earned.push(garageParts[id].name)
   }
   return {progress:{...p,owned},earned}
+}
+
+// A cut, a retirement or the final race ends one Elimination run.
+// A returning saved attempt has the same ID, so it cannot count twice.
+function finishRunAchievements(p               ,s       ,race       ,attemptId       ){
+  const earned         =[]
+  const ids=p.starterRunIds
+  if(!s.tireManagement||!Number.isInteger(race)||race<1||race>10||!attemptId||attemptId.length>80||
+    ids.length>=3||ids.includes(attemptId)||
+    (!s.out&&(s.cars[0] .phase!=="finished"||(race!==10&&rank(s)!==s.cars.length))))
+    return {progress:p,earned}
+  const starterRunIds=[...ids,attemptId],owned={...p.owned}
+  for(const id of Object.keys(challenges)                ){
+    const runs=challenges[id] .runs
+    if(runs!==undefined&&runs<=starterRunIds.length&&owned[id]===undefined){
+      owned[id]=0
+      earned.push(garageParts[id].name)
+    }
+  }
+  return {progress:{...p,owned,starterRunIds},earned}
 }
 
 
@@ -3563,7 +3589,6 @@ async function writeReport(rows){
 }
 function folderError(){
   folder=null
-  $("programLogs").textContent="Logs · save failed"
   $("logStatus").textContent="Folder unavailable. Use Export JSON."
 }
 $("syncLog").hidden=!window.showDirectoryPicker
@@ -3571,7 +3596,6 @@ $("syncLog").onclick=async()=>{
   try{
     folder=await window.showDirectoryPicker({mode:"readwrite"})
     if(attempts.length)await writeReport(attempts)
-    $("programLogs").textContent="Race logs"
     showReport()
   }catch(e){if(e.name!=="AbortError")folderError()}
 }
@@ -3875,9 +3899,11 @@ function discover(straight,context,gap,choices){
 }
 function awardParts(order){
   readGarage()
-  const {progress,earned}=finishAchievements(garageProgress,state,season.round+1,order)
-  saveGarage(progress)
-  return earned
+  const round=season.round+1
+  const race=finishAchievements(garageProgress,state,round,order)
+  const run=finishRunAchievements(race.progress,state,round,currentLog?.id??"")
+  if(run.progress!==garageProgress)saveGarage(run.progress)
+  return [...race.earned,...run.earned]
 }
 function ownsGaragePart(id){
   return garageProgress.owned[id]!==undefined
@@ -4836,7 +4862,7 @@ function tick(){
     audio?.feedback(cue)
     resetRacePulseOnFinish()
     const order=season&&!state.out?finishOrder(state):[]
-    const awards=order.length?awardParts(order):[]
+    const awards=season?awardParts(order):[]
     if(!state.out)awards.push(...saveEncounters(state.encounters))
     if(season)eliminationResult(panel,order)
     else {
