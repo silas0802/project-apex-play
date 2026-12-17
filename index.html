@@ -921,28 +921,66 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 
 /* Arcade telemetry: touch and keyboard have the same clear confirmation;
    only inner artwork and non-interactive trim travel, never click targets. */
-.ui-streak-clip{position:absolute;z-index:2;inset:0;pointer-events:none;overflow:hidden;contain:paint}
-#uiStreak{
-  --streak:#ffcf77;
-  position:absolute;inset:0;pointer-events:none;overflow:hidden
+.ui-streak-clip{position:absolute;z-index:4;inset:0;pointer-events:none;overflow:hidden;contain:paint}
+/* Modal dialogs live above the stage. Paint the same livery in their own layer. */
+#uiStreak,main>dialog[open]::before{
+  --paint:#bf2418;
+  position:absolute;inset:0;pointer-events:none;z-index:12;
+  background:
+    linear-gradient(104deg,transparent 38%,#ffcf83 38% 38.5%,transparent 38.5% 40%,var(--paint) 40% 42%,transparent 42% 43%,#21191a 43% 48%,transparent 48% 52%,#ffe8bf 52% 52.5%,var(--paint) 52.5% 59%,transparent 59% 60%,var(--paint) 60% 61%,transparent 61%),
+    repeating-conic-gradient(#281d1b 0 25%,#ffe7c0 0 50%) 47% 0/24px 24px;
+  mask-image:linear-gradient(104deg,transparent 38%,black 38% 38.5%,transparent 38.5% 40%,black 40% 42%,transparent 42% 43%,black 43% 59%,transparent 59% 60%,black 60% 61%,transparent 61%);
+  mask-size:260% 100%;mask-repeat:no-repeat;background-size:260% 100%,24px 24px;
+  mask-position:50% 0;background-position:50% 0,0 0
 }
-#uiStreak[data-scene=home],#uiStreak[data-scene=pit]{--streak:#af241d}
-#uiStreak[data-scene=out]{--streak:#fa8a60}
-#uiStreak[data-scene=win]{--streak:#ffe397}
-#uiStreak::before,#uiStreak::after{content:"";position:absolute;transform:skewX(-31deg);height:clamp(8px,2.4cqw,22px)}
-#uiStreak::before{
-  inset:2% 2% auto 64%;
-  background:linear-gradient(90deg,transparent 0 18%,var(--streak) 18% 72%,transparent 72% 74%,var(--streak) 74% 81%,transparent 81%);
-  border-block-end:2px solid var(--streak)
-}
-#uiStreak::after{
-  inset:auto 67% 3% 2%;
-  background:repeating-conic-gradient(var(--streak) 0% 25%,transparent 0% 50%) 0 0 / 16px 16px;
-  mask-image:linear-gradient(90deg,#000 38%,transparent)
-}
+#uiStreak[data-scene=win]{--paint:#ffa22f}
 
-body :is(.rp, .pitMenu, #panel) button:enabled:active{
-  box-shadow:inset 0 0 0 3px #dca35f;
+/* Painted faces, inset edges and a checkered tail stay visible without motion. */
+#intro.rp .program-nav button,#intro.rp #programResume{
+  --face:#2d2424;--edge:#ef5939;
+  position:relative;isolation:isolate;overflow:hidden;
+  color:#ffefd1;border-color:#281918;
+  background:
+    linear-gradient(110deg,#fff1d114 0 20%,transparent 20% 72%,#ffffff0a 72% 76%,transparent 76%),
+    radial-gradient(#10070755 .8px,transparent 1px) 0 0/4px 4px,
+    linear-gradient(0deg,#0003,transparent 60%),var(--face);
+  box-shadow:inset 4px 0 var(--edge),inset 0 2px #fff3, inset 0 -3px #160b0b55;
+}
+#intro.rp .program-nav button.primary{--face:#c62115;--edge:#ffb13e;border-color:#871d11}
+#intro.rp #programResume:disabled{--face:#544b44;--edge:#b39777;color:#fff0d6;opacity:.78}
+#intro.rp #programResume:disabled .menu-icon{color:inherit}
+#intro #programResume .menu-icon path{fill:#322423}
+#intro.rp .program-nav button:enabled:is(:hover,:focus-visible),#intro.rp #programResume:enabled:is(:hover,:focus-visible){
+  --face:#ad2216;--edge:#ffcf63;color:#fff4da;outline:2px solid #762010;outline-offset:2px;
+}
+#intro.rp .program-nav button::after{
+  content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:22%;pointer-events:none;
+  background:repeating-conic-gradient(#ffebc5 0 25%,transparent 0 50%) 100% 0/14px 14px;
+  mask-image:linear-gradient(90deg,transparent,#0007);
+}
+#intro.rp .program-nav button .menu-icon{color:#ffbc74}
+#intro.rp .program-nav button.primary span:last-child{color:#ffcf70}
+@media(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3){
+  #intro.rp .program-nav button,#intro.rp #programResume{position:absolute}
+  #intro.rp .program-nav button::after{background-size:1.6cqw 1.6cqw}
+}
+main :is(dialog,#panel) button.primary:enabled,
+main .pitMenu button:enabled,main .rp :is(.single-actions,.settings-actions,.workshop-actions,.help-actions,form[method=dialog]) button:enabled,
+main #panel button:enabled:not(.primary,.pick,.parts button){
+  background-image:linear-gradient(115deg,#ffffff1f 20%,transparent 20% 77%,#42140a0e 77% 82%,transparent 82%),
+    repeating-linear-gradient(115deg,currentColor 0 2px,transparent 2px 5px);
+  background-size:100% 100%,18px 4px;background-position:center,right 3px bottom 2px;background-repeat:no-repeat;
+  box-shadow:inset 0 2px #fff3,inset 0 -3px #40150038;
+}
+main :is(dialog,#panel) button.primary:enabled{
+  background-color:#b81e13;color:#fff1d7;border-color:#801c11;
+  box-shadow:inset 4px 0 #ffb947,inset 0 2px #fff3,inset 0 -3px #40150055;
+}
+main :is(dialog,#panel) button.primary:enabled:is(:hover,:focus-visible){background-color:#8f180f}
+main :is(dialog,#panel) button:not(.part-hotspot,.part-tile):is(:hover,:focus-visible){transform:none}
+
+body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
+  box-shadow:inset 0 0 0 3px #ffbd52,inset 0 0 18px #ffa72b88;
 }
 @media (hover:hover) and (pointer:fine){
   .rp button:enabled:hover,.pitMenu button:enabled:hover,#panel button:enabled:hover{
@@ -953,6 +991,28 @@ body :is(.rp, .pitMenu, #panel) button:enabled:active{
 }
 /* Leave existing layout, focus rings and press states in Reduced Motion. */
 @media (prefers-reduced-motion:no-preference){
+  body[data-apex-motion=full] main>dialog[open]::before{
+    content:"";animation:apex-ui-wipe .48s cubic-bezier(.36,.1,.24,1) both;
+  }
+  body[data-apex-motion=full] #intro:not([hidden]) .program-nav button:enabled::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,#ffdf9755 30% 43%,#fff5ceaa 43% 45%,transparent 45%);
+    animation:apex-ui-gleam .48s var(--gleam-delay,0ms) both;
+  }
+  #intro .program-nav button:nth-child(2){--gleam-delay:60ms}
+  #intro .program-nav button:nth-child(3){--gleam-delay:120ms}
+  #intro .program-nav button:nth-child(4){--gleam-delay:180ms}
+  #intro .program-nav button:nth-child(5){--gleam-delay:240ms}
+  #intro .program-nav button:nth-child(6){--gleam-delay:300ms}
+  body[data-apex-motion=full] #intro:not([hidden]) .program-nav button:enabled:is(:hover,:focus-visible)::before{
+    animation:apex-ui-hover .4s ease-out both;
+  }
+  body[data-apex-motion=full] #intro .program-nav button:enabled:is(:hover,:focus-visible)::after{
+    animation:apex-ui-flag .5s ease-out;
+  }
+  body[data-apex-motion=full] main :is(dialog,#panel) button.primary:enabled:is(:hover,:focus-visible){
+    animation:apex-ui-action .32s ease-out;
+  }
   body[data-apex-motion=full] :is(.rp,.pitMenu,#panel) button{
     transition:background-color .13s ease-out,color .13s ease-out,border-color .13s ease-out,box-shadow .16s ease-out
   }
@@ -963,7 +1023,7 @@ body :is(.rp, .pitMenu, #panel) button:enabled:active{
     animation:apex-ui-ink .26s ease-out both
   }
   body[data-apex-motion=full] main>dialog[open]{
-    animation:apex-ui-paper .21s ease-out both
+    animation:apex-ui-paper .39s ease-out both
   }
   body[data-apex-motion=full] dialog[open] .rp-header .race-check{
     animation:apex-ui-check .31s cubic-bezier(.15,.7,.25,1) both
@@ -981,7 +1041,7 @@ body :is(.rp, .pitMenu, #panel) button:enabled:active{
     transform-origin:bottom
   }
   body[data-apex-motion=full] #panel:not([hidden]) #choices .pick{
-    animation:apex-ui-card .16s ease-out both
+    animation:apex-ui-card .32s ease-out
   }
   body[data-apex-motion=full] #panel:not([hidden]) :is(.race-debrief,.earned){
     animation:apex-ui-ink .24s ease-out both
@@ -998,9 +1058,18 @@ body :is(.rp, .pitMenu, #panel) button:enabled:active{
     body[data-apex-motion=full] #intro #eliminate:is(:hover,:focus-visible) span:last-child{translate:4px 0}
   }
 }
-@keyframes apex-ui-hero{from{transform:scale(1.035);opacity:.84}to{transform:scale(1);opacity:1}}
+@keyframes apex-ui-wipe{
+  from{mask-position:125% 0;background-position:125% 0,0 0}
+  to{mask-position:-25% 0;background-position:-25% 0,144px 0;opacity:0}
+  65%{opacity:1}
+}
+@keyframes apex-ui-gleam{from{translate:-100% 0}to{translate:100% 0}}
+@keyframes apex-ui-hover{from{translate:-100% 0}to{translate:100% 0}}
+@keyframes apex-ui-flag{from{background-position:100% 0}to{background-position:100% -42px}}
+@keyframes apex-ui-action{from{box-shadow:inset 0 0 #ffc859}50%{box-shadow:inset 10px 0 #ffc859,inset 0 0 18px #ffc85966}}
+@keyframes apex-ui-hero{from{transform:scale(1.09);opacity:.7}to{transform:scale(1);opacity:1}}
 @keyframes apex-ui-ink{from{opacity:.68}to{opacity:1}}
-@keyframes apex-ui-paper{from{opacity:.84}to{opacity:1}}
+@keyframes apex-ui-paper{from{opacity:.32}to{opacity:1}}
 @keyframes apex-ui-check{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes apex-ui-part{from{opacity:.55;scale:.96}to{opacity:1;scale:1}}
 @keyframes apex-ui-telemetry{from{scale:1 .06}to{scale:1 1}}
@@ -4862,10 +4931,9 @@ function playUiStreak(scene){
   uiStreak.dataset.scene=scene
   uiStreak.hidden=false
   const a=trackUiAnimation(uiStreak.animate([
-    {transform:`translateX(${-side*102}%)`,opacity:0},
-    {transform:`translateX(${side*9}%)`,opacity:1,offset:.49},
-    {transform:`translateX(${side*102}%)`,opacity:0}
-  ],{id:"apex-ui-scene",duration:scene==="win"?460:310,easing:"cubic-bezier(.27,.65,.36,1)"}),()=>{
+    {transform:`translateX(${-side*102}%)`},
+    {transform:`translateX(${side*102}%)`}
+  ],{id:"apex-ui-scene",duration:scene==="win"?600:460,easing:"cubic-bezier(.36,.1,.24,1)"}),()=>{
     if(streakAnimation!==a)return
     streakAnimation=null
     uiStreak.hidden=true
@@ -5297,6 +5365,9 @@ document.addEventListener("click",event=>{
 for(const dialog of document.querySelectorAll("dialog")){
   dialog.addEventListener("cancel",()=>audio?.feedback("back"))
   dialog.addEventListener("close",syncAudio)
+  dialog.addEventListener("close",()=>{
+    if(!$("intro").hidden&&!document.querySelector("dialog[open]"))playUiStreak("home")
+  })
 }
 document.addEventListener("visibilitychange",()=>{
   last=performance.now()
