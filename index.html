@@ -326,7 +326,7 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
 #programOptions .settings-actions{margin:0;padding:0 4cqw;font:1.6cqw Pit}
 #programOptions #resetOptions{font:2cqw Pit}
 .settings-actions,.workshop-footer{position:absolute;inset:auto 0 0;height:13%;border-top:.65cqw double var(--red);padding:0 2cqw;font:1.25cqw Pit}
-.settings-actions form button,.workshop-footer form button{border:0;font-size:2.5cqw;padding:0}
+.settings-actions form button,.workshop-footer form button{border:0;font-size:2.5cqw;padding:.12em .4em}
 .rp form kbd{background:var(--red);font-size:1.6cqw}
 
 
@@ -384,6 +384,10 @@ body[data-apex-motion=reduced] .dial #needle{transition:none}
   #tacticsLab .goal{font-size:1.5cqw}
 }
 
+.rp form button:has(>kbd){display:inline-flex;align-items:center;justify-content:center;gap:.35em}
+.rp form button>kbd{margin:0;line-height:1}
+.rp form button:is(:enabled:hover,:focus-visible):has(>kbd){background:var(--red);color:var(--paper)}
+.rp form button:is(:enabled:hover,:focus-visible)>kbd{background:var(--paper);color:var(--red)}
 
 #collection[open]{display:grid;grid-template-rows:auto auto 1fr auto;height:min(94dvh,850px);gap:1em;padding:2%;overflow:hidden}
 #collection .rp-header{height:auto;padding:0 0 .6em}
