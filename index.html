@@ -3339,21 +3339,20 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1){
   }
   drawRoadside(roadside,horizon,height)
   for(const {id,gap,at,space,pose} of ahead){
-    if(gap<=-15)continue
-    // Use this same projection row for the road edges and the car's tires.
-    const f=depth/(depth+Math.max(0,gap)+14)
+    // Keep projecting through the near edge of the road. The solid car
+    // exits behind the cockpit trim or the edge of the windshield, rather
+    // than fading while it is still alongside. Clip only once it is below
+    // the dashboard, before the projection can reach its singularity.
+    const distanceToCamera=depth+gap+14
+    if(distanceToCamera<=depth/4)continue
+    const f=depth/distanceToCamera
     const rx=center(f)+f*rivalRoadLane(s,id,gap,fx.lane,at,space), ry=horizon+height*f
     if(!preview&&!reduced&&gap>=0&&gap<105){
       const car=s.cars[id]
       if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
         wheelParticles(rx,ry,f,particlePhase+id*.43,"spray")
     }
-    if(gap<0){
-      ctx.save()
-      ctx.globalAlpha*=clamp(1+gap/15)
-    }
     rival(rx,ry,rivalScale*f,id,false,pose)
-    if(gap<0)ctx.restore()
   }
   }
   if(s.track===1){
