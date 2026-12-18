@@ -1336,6 +1336,11 @@ main :is(#journal,#guide,#raceTutorial,#replaceRun){
   border-color:var(--deck-rule);
 }
 main dialog::backdrop{background:#100c0ddb}
+#raceTutorial #tutorialExample{
+  background:#173832;border-left:4px solid var(--deck-teal);color:var(--deck-paper);
+  padding:.55rem .75rem;margin:.6rem 0;font:700 1rem/1.35 Arial,sans-serif;
+}
+#raceTutorial .run-actions .primary{color:var(--deck-paper);background:#ad3325;border-color:#ff9164}
 main dialog.rp .rp-header{border-color:var(--deck-rule);color:var(--deck-paper)}
 main .rp .rp-kicker,main .rp .rp-header .rp-kicker strong,
 main :is(#guide,#journal,#raceTutorial) h2,#guide strong{color:#ffa697}
@@ -1470,6 +1475,53 @@ main:has(#intro[hidden]):has(#panel[hidden]) #portraitRaceDeck{color:var(--deck-
 #panel[data-result]:not(.shop) .field .warn{background:#922d21}
 #panel[data-result]:not(.shop) .field .medium{background:#166358}
 
+/* Garage rewards appear after the finish camera clears. */
+main #unlockReveal{
+  width:min(92vw,460px);max-height:92dvh;box-sizing:border-box;padding:0;
+  background:radial-gradient(ellipse at 50% 35%,#573120,#21191b 65%);
+  color:var(--deck-paper);text-align:center;border:1px solid #d99354;border-top:4px solid #ffcc78;
+  box-shadow:0 0 42px #ff8c3040,0 18px 56px #000b;border-radius:0;
+}
+#unlockReveal[open]{display:flex;flex-direction:column}
+#unlockReveal:has(article+article){width:min(92vw,760px)}
+#unlockReveal::backdrop{background:#100a0ce0}
+.unlock-banner{
+  display:flex;justify-content:space-between;padding:.5rem 1rem;background:#ab3022;
+  font:900 .75rem Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+}
+#unlockReveal h2,#unlockReveal h3{
+  font:italic clamp(2rem,5vw,3rem)/1 Pit,Arial,sans-serif;
+  color:#ffda8b;text-transform:uppercase;margin:.8rem 0 0;letter-spacing:.01em;
+}
+#unlockParts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));overflow:auto;padding:.5rem;gap:.5rem}
+#unlockParts article{position:relative;padding:.5rem;isolation:isolate;overflow:hidden}
+#unlockParts article+article{background:#ffffff04}
+#unlockParts small{color:#74e4c8;font:900 .8rem Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+#unlockParts article h3{margin:.25rem 0;font-size:clamp(1.6rem,4vw,2.1rem);color:#fff2d6}
+#unlockParts p{font:600 .94rem/1.35 Arial,sans-serif;margin:.4rem auto 0;max-width:34ch;color:#edd6bf}
+.unlock-art{display:grid;place-items:center;position:relative;height:clamp(90px,24dvh,200px);margin-bottom:.5rem}
+.unlock-art:before,.unlock-art:after{
+  content:"";position:absolute;height:170%;aspect-ratio:1;border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(#ffbd542e 0deg 5deg,transparent 6deg 18deg);
+  mask-image:radial-gradient(black,transparent 70%);
+}
+.unlock-art:after{background:radial-gradient(#ffef9a,#ffac27a1 24%,transparent 60%)}
+.unlock-art svg{position:absolute;height:94%;width:92%;filter:drop-shadow(0 5px 2px #190e0caa) drop-shadow(0 0 8px #ffcf65)}
+#unlockReveal form{border-top:1px solid #805548;padding:.8rem;margin:0;background:#201819}
+#unlockReveal button.primary{min-height:44px;background:#b93424;color:#fff4db;border:1px solid #fa7955;padding:.5rem 1.4rem;font:1.28rem Pit,Arial,sans-serif}
+body[data-apex-motion=full] #unlockReveal[open] .unlock-art svg{animation:part-arrive .64s cubic-bezier(.2,.8,.24,1.3) var(--delay) backwards}
+body[data-apex-motion=full] #unlockReveal[open] .unlock-art:before{animation:part-rays 24s linear infinite}
+body[data-apex-motion=full] #unlockReveal[open] .unlock-art:after{animation:part-glow 1.6s ease-in-out var(--delay) infinite alternate}
+@keyframes part-arrive{from{opacity:0;transform:translateY(25%) scale(.3) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes part-rays{to{transform:rotate(360deg)}}
+@keyframes part-glow{from{opacity:.6;transform:scale(.85)}to{opacity:1;transform:scale(1.13)}}
+@media(max-height:460px){
+  #unlockReveal h2{margin-top:.4rem;font-size:1.6rem}
+  #unlockReveal .unlock-banner{display:none}
+  #unlockReveal form{padding:.35rem}
+  #unlockParts article{padding:.15rem}
+}
+
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
@@ -1578,10 +1630,17 @@ main:has(#intro[hidden]):has(#panel[hidden]) #portraitRaceDeck{color:var(--deck-
 </div>
 <div class="settings-actions"><form method="dialog"><button type="submit"><kbd>Esc</kbd> Back</button></form><p id="optionsStatus" role="status"></p><button id="resetOptions" type="button">Reset defaults</button></div>
 </dialog>
+<dialog id="unlockReveal" aria-labelledby="unlockTitle">
+  <div class="unlock-banner"><span>Project Apex</span><span>Garage</span></div>
+  <h2 id="unlockTitle"></h2>
+  <div id="unlockParts"></div>
+  <form method="dialog"><button class="primary" autofocus>Continue to results ▶</button></form>
+</dialog>
 <dialog id="raceTutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialCopy">
   <header class="run-strip"><span id="tutorialLabel">Driver briefing</span><span class="race-check" aria-hidden="true"></span></header>
   <div class="tutorial-body">
     <h2 id="tutorialTitle"></h2>
+    <div id="tutorialExample" hidden></div>
     <p id="tutorialCopy"></p>
   </div>
   <footer class="run-actions">
@@ -6089,17 +6148,25 @@ const handlingTips={
   "traction":["Lost traction","The tires slipped under power. Acceleration is interrupted briefly; check your available grip before choosing another aggressive move."],
   "spin":["Recovering from a spin","The corner entry exceeded the grip available. You lose speed while the car recovers. Next time, compare safe entry speed and effective grip before pushing."]
 }
+const mechanicTips={
+  radio:["Team radio","These calls come from nearby rivals. Listen for a push, a defensive move or a spin to help you plan your next pass."],
+  distance:["Distance meter","The corner warning counts down in meters to the turn. AHEAD or BEHIND shows the gap to a rival. On decision cards, use the road profile to see how much room you have for a boost."],
+  charge:["Charge meter","Lit cells show stored energy. The second number is your capacity. Look for a + charge symbol on cards to fill cells. Discharge spends all stored energy for a burst on a straight."]
+}
+let nextMechanicTick=0
 let tutorial={intro:false,enabled:true,seen:[]}
 try{
   const saved=JSON.parse(localStorage.getItem(tutorialKey))
   if(saved&&typeof saved==="object")tutorial={intro:saved.intro===true,enabled:saved.enabled!==false,
-    seen:Array.isArray(saved.seen)?saved.seen.filter(key=>Object.hasOwn(situationTips,key)||Object.hasOwn(handlingTips,key)||(typeof key==="string"&&key.startsWith("event:")&&Object.hasOwn(eventTips,key.slice(6)))):[]}
+    seen:Array.isArray(saved.seen)?saved.seen.filter(key=>Object.hasOwn(mechanicTips,key)||Object.hasOwn(situationTips,key)||Object.hasOwn(handlingTips,key)||(typeof key==="string"&&key.startsWith("event:")&&Object.hasOwn(eventTips,key.slice(6)))):[]}
 }catch{}
 let tutorialStep=0, openTips=[]
 function saveTutorial(){
   try{localStorage.setItem(tutorialKey,JSON.stringify(tutorial))}catch{}
 }
-function tutorialCard(title,copy,label){
+function tutorialCard(title,copy,label,example=""){
+  $("tutorialExample").hidden=!example
+  $("tutorialExample").textContent=example
   $("tutorialTitle").textContent=title
   $("tutorialCopy").textContent=copy
   $("tutorialLabel").textContent=label
@@ -6133,17 +6200,34 @@ function maybeShowHandlingTip(key){
   if(!tutorial.enabled||tutorialDialog.open||tutorial.seen.includes(key)||state.out||mode!=="race")return
   openContextTip([key],...handlingTips[key])
 }
-function openContextTip(keys,title,copy){
+function maybeShowMechanicTip(p,turn,pos){
+  if(!tutorial.enabled||mode!=="race"||tutorialDialog.open||lightsOutTime>0||
+    document.hidden||state.out||state.recovery||p.tick<nextMechanicTick)return
+  let key,example
+  if(!$("chargeMeter").hidden&&!tutorial.seen.includes("charge")){
+    key="charge"
+    example=state.charge+" / "+hybridCapacity(state)+" stored"
+  }else if(!$("radio").hidden&&!tutorial.seen.includes("radio")){
+    key="radio"
+    example=$("radio").firstElementChild.lastChild.textContent
+  }else if(turn&&pos<turn.start&&!$("cue").hidden&&!tutorial.seen.includes("distance")){
+    key="distance"
+    example=$("cue").textContent
+  }else return
+  openContextTip([key],...mechanicTips[key],example)
+}
+function openContextTip(keys,title,copy,example){
   openTips=keys
   tutorialDialog.dataset.kind="tip"
   $("skipTutorial").hidden=true
   $("advanceTutorial").textContent="Got it"
-  tutorialCard(title,copy,"First encounter · race paused")
+  tutorialCard(title,copy,"First encounter · race paused",example)
   tutorialDialog.showModal()
   syncAudio()
 }
 function finishTutorial(){
   const contextual=openTips.length>0
+  if(contextual)nextMechanicTick=state.cars[0].tick+15
   if(contextual)tutorial.seen=[...new Set([...tutorial.seen,...openTips])]
   else tutorial.intro=true
   saveTutorial()
@@ -6162,7 +6246,11 @@ tutorialDialog.addEventListener("close",()=>{
   syncAudio()
 })
 tipsControl.onchange=()=>{tutorial.enabled=tipsControl.checked;saveTutorial()}
-$("reviewTutorial").onclick=()=>{optionsDialog.close();openIntroTutorial()}
+$("reviewTutorial").onclick=()=>{
+  tutorial.seen=tutorial.seen.filter(key=>!Object.hasOwn(mechanicTips,key))
+  optionsDialog.close()
+  openIntroTutorial()
+}
 $("optionsButton").onclick=()=>{
   applyPreferences()
   $("soundEnabled").checked=preferences.sound
@@ -6694,6 +6782,26 @@ function createSeason(){
   garage()
 }
 $("eliminate").onclick=()=>openLoadout()
+let pendingUnlocks=[]
+function revealParts(){
+  if(!pendingUnlocks.length)return
+  const dialog=$("unlockReveal")
+  $("unlockTitle").textContent=pendingUnlocks.length===1?"Part unlocked":pendingUnlocks.length+" parts unlocked"
+  $("unlockParts").innerHTML=pendingUnlocks.map((id,i)=>{
+    const part=garageParts[id]
+    return `<article style="--delay:${Math.min(i,4)*140}ms">
+      <div class="unlock-art">${glyph(id)}</div>
+      <small>${garageSlotLabels[part.slot]}</small>
+      <h3>${part.name}</h3>
+      <p>${distancesInText(part.effect)}</p>
+    </article>`
+  }).join("")
+  pendingUnlocks=[]
+  dialog.showModal()
+  $("unlockParts").scrollTop=0
+  audio?.feedback("award",.47)
+}
+$("unlockReveal").onclose=()=>{if(mode==="end")$("panel").querySelector("button.primary")?.focus({preventScroll:true})}
 function eliminationResult(panel,order){
   const round=season.round+1
   const {venues,cut}=eliminationRules(season.calendarVersion)
@@ -6729,6 +6837,8 @@ function begin(){
   if(!tutorial.intro)openIntroTutorial()
 }
 function prepareRaceView(){
+  pendingUnlocks=[]
+  nextMechanicTick=0
   finishCamera=null
   document.querySelector("main").classList.remove("finish-camera")
   crashMs=roadFlow=0
@@ -6872,7 +6982,8 @@ function tick(){
     audio?.feedback(cue)
     resetRacePulseOnFinish()
     const awards=season?awardParts(order):[]
-    if(!state.out)awards.push(...saveEncounters(state.encounters))
+    pendingUnlocks=Object.keys(garageParts).filter(id=>awards.includes(garageParts[id].name))
+    const situations=state.out?[]:saveEncounters(state.encounters)
     if(season)eliminationResult(panel,order)
     else {
       panel.innerHTML=`${venue().name} · SEED ${state.seed}<h2>${state.out?"Lost control":rank(state)===1?"Victory":"Finished P"+rank(state)}</h2>
@@ -6883,12 +6994,13 @@ function tick(){
       $("change").onclick=()=>{home();shuffle();setupSingle()}
       panel.hidden=false
     }
-    if(awards.length){
-      panel.querySelector("h2").insertAdjacentHTML("afterend",`<p class="earned">Unlocked · ${awards.join(" / ")}</p>`)
-      audio?.feedback("award",cue==="win"?.70:.47)
+    if(situations.length){
+      panel.querySelector("h2").insertAdjacentHTML("afterend",`<p class="earned">Unlocked · ${situations.join(" / ")}</p>`)
+      if(!pendingUnlocks.length)audio?.feedback("award",cue==="win"?.70:.47)
     }
     renderRaceDebrief(panel,currentLog)
     playUiStreak(cue)
+    if(!finishCamera)revealParts()
   }else if(p.phase==="decision"){
     if($("raceComic").dataset.kind==="dive"&&!comicQueue.length)clearRaceComic()
     mode="decision"
@@ -6930,6 +7042,7 @@ function resetRacePulseOnFinish(){
   $("toast").textContent=""
 }
 addEventListener("keydown",e=>{
+  if($("unlockReveal").open)return
   if(pauseMenu.open||resumeMenu.open||tutorialDialog.open||$("replaceRun").open||$("collection").open||e.repeat||$("playerStats").open||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open||raceSetup.open)return
   if(handleEffectKey(e))return
   if(e.key==="Escape"&&!$("pauseButton").hidden){e.preventDefault();$("pauseButton").click();return}
@@ -7023,6 +7136,7 @@ function frame(now){
     if(finishTime>=finishCamera.end){
       mode="end"
       document.querySelector("main").classList.remove("finish-camera")
+      revealParts()
     }
   }
   if(finishCamera&&(mode==="race"||mode==="finish")){
@@ -7083,6 +7197,7 @@ function frame(now){
       : mode==="end"?"RESULT":gapLabel===null?"LEADING":gap===0?"ALONGSIDE":gapLabel+(gap>0?" AHEAD":" BEHIND")
     $("hud").innerHTML=`<span>P${place} / ${state.cars.length} · ${raceTime(p.tick)}</span><span>${raceStatus}</span><span>${Math.floor(100*p.position/race.finish)}% · LAP ${currentLap(p.position)}/${laps}</span>`
     radioUpdate(p)
+    maybeShowMechanicTip(p,turn,pos)
     const message=mode==="crash"?"Lost control":(running||mode==="grid")&&now<feedbackUntil?feedbackText:running&&p.tick<state.until?state.message:""
     if($("toast").textContent!==message)$("toast").textContent=message
   }
