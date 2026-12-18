@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
-<meta name="description" content="Project Apex is a tactical racing game. Build your car, make the call at each corner, and survive a ten-race Elimination season.">
+<meta name="description" content="Project Apex is a tactical racing game. Build your car, make the call at each corner, and survive a five-race Elimination season.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Apex · Sunset Run</title>
 <style>
@@ -82,10 +82,7 @@ dialog .primary{font-size:15px}
 #tacticsLab li{margin:.5em 0}
 #panel .equipped{margin:.3em 0;color:#91eee4}
 #panel .earned{color:#ffcb54}
-#panel .draft{margin:.35em 0}
 #panel .pace-tier{display:inline;color:#b8accd;font-size:.85em;margin:0}
-.tactic-draft{display:flex;flex-wrap:wrap;justify-content:center;gap:.35em}
-.tactic-draft [aria-pressed=true]{border-color:#ffcb54;color:#ffcb54}
 
 
 .field{display:flex;justify-content:center;flex-wrap:wrap;gap:.45em 1em;margin:1em auto;max-width:90%}
@@ -852,6 +849,24 @@ body:has(#intro:not([hidden])) #instruments{display:none}
 }
 #lesson span+span{border-inline-start:1px solid #806157;margin-inline-start:7px;padding-inline-start:7px}
 .decision-head + #choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.road-forecast{grid-column:1/-1;margin:6px 1px 3px;color:#ffe4ba;font:700 clamp(11px,1.05cqw,15px)/1.2 Arial,sans-serif}
+.road-labels{display:flex;align-items:center;gap:3px .65em;flex-wrap:wrap}
+.road-labels span{white-space:nowrap}
+.road-labels b{font:1.55em/1 Pit,Arial,sans-serif;color:#fff4d3;vertical-align:middle}
+.road-labels i{color:#ff8057;font:bold 1.4em/1 Arial}
+.road-labels strong{margin-left:auto;color:#ffd27a}
+.road-strip{display:flex;height:6px;margin-top:6px;position:relative;background:#21191b;transform:skewX(-16deg)}
+.road-strip .straight{background:#ffbf53}
+.road-strip .bend{background:#51cebb}
+.road-strip span+span{box-shadow:inset 2px 0 #21191b}
+.road-strip i{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff9e6;box-shadow:0 0 0 1px #21191b;translate:-50%}
+.road-strip .flag{width:12px;background:repeating-conic-gradient(#fff 0 25%,#201719 0 50%) 0 0/6px 6px}
+@media(max-width:520px){
+  .road-labels{gap:2px 6px}
+  .road-labels strong{font-size:10px}
+  .road-labels b{font-size:1.3em}
+  .road-forecast{margin-top:4px}
+}
 .decision-head + #choices:has(.pick:nth-child(4)),
 .decision-head + #choices[data-dense=true]{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel #choices .pick:has(.decision-main){
@@ -978,6 +993,14 @@ body:has(#intro:not([hidden])) #instruments{display:none}
   #choices .decision-exit{grid-row:2;font-size:11px;width:100%}
 }
 @media(max-aspect-ratio:1/1) and (max-height:640px){
+  #panel:has(.road-forecast){padding-block:4px}
+  #panel:has(.road-forecast) .decision-head{margin-bottom:4px}
+  #panel:has(.road-forecast) .decision-kicker{display:none}
+  #panel .decision-head #lesson{margin-top:3px}
+  #panel:has(.road-forecast) #choices{gap:3px}
+  #choices .decision-main + .decision-indicators{padding-block:1px;gap:0}
+  #choices .decision-main + .decision-indicators .decision-speed{font-size:11px}
+  #choices .decision-status{min-height:18px}
   #panel:has(#choices[data-dense=true] .drive-effects){padding-block:5px}
   #panel:has(#choices[data-dense=true] .drive-effects) .decision-head{margin-bottom:4px}
   #choices[data-dense=true]:has(.drive-effects){gap:3px}
@@ -1060,13 +1083,20 @@ body:has(#intro:not([hidden])) #instruments{display:none}
 }
 #panel.shop .field .pace-tier{color:#e5c4aa;font-size:.85em}
 #panel.shop footer{border-top:1px solid #7b5142;padding-top:.7em;margin-top:.85em;color:#dec2aa;gap:1em}
-#panel.shop #leave,#panel.shop .tactic-draft button{
+#panel #choices.tactic-draft .pick{
+  grid-template-rows:1fr;grid-template-columns:26px minmax(0,1fr);
+  padding:7px 10px 7px 8px;align-items:stretch;
+}
+#choices.tactic-draft .decision-main{gap:6px;padding:4px 0}
+#panel #choices.tactic-draft .pick kbd{margin-block:-7px}
+#panel #choices.tactic-draft .pick:nth-child(2){--paint:#11746c;--trim:#58dfbf;--shade:#14534e}
+#panel #choices.tactic-draft .pick:nth-child(3){--paint:#ac570e;--trim:#ffc14c;--shade:#664015}
+#panel .decision-head #leave,#panel.shop #leave{
   color:#fff0d6;border:1px solid #b78a6d;min-height:38px;flex:none;font-size:clamp(16px,1.6cqw,28px);
 }
-#panel.shop :is(#leave,.tactic-draft button):is(:hover,:focus-visible,[aria-pressed=true]){
+#panel #leave:is(:hover,:focus-visible){
   color:#281a17;background:#ffcd83;outline-color:#ffcd83
 }
-#panel.shop .tactic-draft{justify-content:flex-start}
 @media(max-aspect-ratio:1/1){
   #panel.shop:has(.upgrade-head){scale:none}
   .upgrade-speed{font-size:12px;display:grid;text-align:center;padding-left:1.35em}
@@ -1074,7 +1104,7 @@ body:has(#intro:not([hidden])) #instruments{display:none}
   #panel.shop .field{grid-template-columns:repeat(2,minmax(0,1fr))}
   #panel.shop .field span{flex-wrap:wrap;gap:2px 6px}
   #panel.shop .parts .upgrade-card span{min-height:0;padding:.48em .75em}
-  #panel.shop #leave,#panel.shop .tactic-draft button{min-height:44px}
+  #panel #leave{min-height:44px}
   .rival-list summary{padding:1.4em 0;font-size:12px}
   #panel.shop footer{margin-top:0}
 }
@@ -1094,6 +1124,9 @@ body:has(#intro:not([hidden])) #instruments{display:none}
   .upgrade-head .decision-kicker{font-size:10px}
   #panel.shop footer{margin-top:4px;padding-top:5px}
   #panel.shop h3{margin-top:.5em}
+}
+main.finish-camera :is(#instruments,#raceHeader,#hud,#radio,#cue,#toast,#racePulse,#raceComic,#chargeMeter,#grip,#loadout,#panel){
+  visibility:hidden;
 }
 
 /* Arcade telemetry: touch and keyboard have the same clear confirmation;
@@ -1252,6 +1285,190 @@ body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
 @keyframes apex-ui-telemetry{from{scale:1 .06}to{scale:1 1}}
 @keyframes apex-ui-card{from{box-shadow:inset 0 3px #ffe2a39e}to{box-shadow:inset 0 0 transparent}}
 @keyframes apex-ui-win{from{text-shadow:0 0 .45em #ec9f3dbe}to{text-shadow:none}}
+
+/* The menus and decision cards share a printed, dark pit-wall palette. */
+:root{
+  --deck:#241a19;
+  --deck-paper:#fff0d6;
+  --deck-rule:#805548;
+  --deck-muted:#dfc4a9;
+  --deck-red:#d94432;
+  --deck-gold:#ffca76;
+  --deck-teal:#79e3cb;
+}
+.settings-block h3,.workshop-title,#entries article,.stats-metrics>div,
+.part-tile,#garageTypes button,#collection nav button,#profile{
+  --deck-face:
+    linear-gradient(116deg,transparent 58%,#ffffff0d 58% 64%,transparent 64% 66%,#ffffff0d 66% 69%,transparent 69%),
+    radial-gradient(#100a1266 .8px,transparent 1px) 0 0/4px 4px,
+    linear-gradient(110deg,var(--shade,#532822),#251f25 74%);
+}
+:root{
+  --deck-surface:radial-gradient(ellipse at 10% 0,#45262588,transparent 65%),#211919;
+  --scroll-track:#281e1c;
+  --scroll-thumb:#bc6850;
+}
+html,body,html:has(#intro:not([hidden])),body:has(#intro),body:has(#intro[hidden]){
+  background:#171314;
+}
+body:has(#intro[hidden]){
+  background:repeating-linear-gradient(130deg,#fff1ce06 0 2px,transparent 2px 15px),#1b1516;
+}
+#intro.rp,main dialog,main dialog.rp,#panel[data-result]:not(.shop,:has(.decision-head)){
+  --ink:var(--deck-paper);
+  --paper:var(--deck);
+  --light:#372825;
+  --deep:var(--deck-gold);
+  --muted:var(--deck-muted);
+  --rule:var(--deck-rule);
+  --red:var(--deck-red);
+  --shade:#502721;
+  color-scheme:dark;
+  color:var(--deck-paper);
+  background:var(--deck-surface);
+  border-color:var(--deck-rule);
+  border-top-color:var(--deck-red);
+}
+main :is(#programOptions,#tacticsLab,#raceSetup,#intro,#collection,#playerStats).rp,
+main :is(#journal,#guide,#raceTutorial,#replaceRun){
+  background:var(--deck-surface);
+  color:var(--deck-paper);
+  border-color:var(--deck-rule);
+}
+main dialog::backdrop{background:#100c0ddb}
+main dialog.rp .rp-header{border-color:var(--deck-rule);color:var(--deck-paper)}
+main .rp .rp-kicker,main .rp .rp-header .rp-kicker strong,
+main :is(#guide,#journal,#raceTutorial) h2,#guide strong{color:#ffa697}
+main .rp .race-check{color:var(--deck-red)}
+main .rp kbd,main .rp form kbd{
+  background:#a33021;color:var(--deck-paper);border-color:#f7835a;
+}
+main dialog button:not(.primary),main #panel[data-result]:not(.shop,:has(.decision-head)) button:not(.primary){
+  color:var(--deck-paper);background-color:#392824;border-color:#946652;
+}
+main dialog button:enabled:is(:hover,:focus-visible),main dialog button[aria-pressed=true],
+main .pitMenu #resumeRace,main #collection nav button[aria-pressed=true]{
+  color:var(--deck-paper);background-color:#ad3325;border-color:#ff9164;
+}
+main dialog :is(button,input,select,summary):focus-visible,
+#intro.rp .program-nav button:enabled:focus-visible{
+  outline:2px solid #ffcf52;outline-offset:1px;
+}
+main dialog button:disabled{background:#2b2222;color:#c7ae9c;border-color:#76584d}
+main dialog .run-strip{background:#a62d20;color:var(--deck-paper)}
+main :is(#journal,#guide,#raceTutorial,#replaceRun,.pitMenu){border-top:4px solid var(--deck-red)}
+#journal pre,#journal select,#singleForm :is(select,input){
+  background:#181417;color:var(--deck-paper);border-color:var(--deck-rule);
+}
+#journal pre{padding:.8rem}
+#singleForm label,.settings-slider output{color:var(--deck-gold)}
+#singleForm figure{border-color:var(--deck-rule);box-shadow:.4cqw .4cqw #100c0d}
+#singleForm #profile{background:var(--deck-face);color:var(--deck-paper)}
+
+/* Preserve the illustrated racing scene and the existing angled menu layout. */
+#intro .program-hero{background:#4a2925}
+#intro .program-hero img{filter:saturate(.95) brightness(.88)}
+#intro .program-brand strong{color:#ff7354}
+#intro .program-footer{color:var(--deck-muted);background:#191416}
+#intro #programQuit{color:var(--deck-paper)}
+#intro.rp .program-nav button{--face:#392525;--edge:#fa7955}
+#intro.rp #tacticsButton,#intro.rp #statsButton{--face:#213131;--edge:#65d5bf}
+#intro.rp #optionsButton{--face:#3d2c22;--edge:#ffc14c}
+#intro.rp .program-nav button .menu-icon{color:var(--edge)}
+#intro.rp .program-nav button:enabled:hover{--face:#a73323;--edge:#ffcf63}
+
+/* Slanted, halftone card headers echo the red, teal and amber decision types. */
+.settings-block,.stats-block,.workshop-spec,#entries article,.stats-metrics>div{
+  --trim:#ff7652;--shade:#66241e;
+  background:#302322;border:1px solid var(--deck-rule);border-top:3px solid var(--trim);
+}
+.settings-content .settings-block,.stats-metrics>div:nth-child(2),.stats-columns .stats-block:nth-child(even){
+  --trim:#58dfbf;--shade:#14534e;
+}
+.settings-content .settings-help,.stats-metrics>div:nth-child(3),.workshop-spec{
+  --trim:#ffc14c;--shade:#664015;
+}
+.settings-block h3,.workshop-spec .workshop-title,#entries article,.stats-metrics>div{
+  background:var(--deck-face);color:var(--deck-paper);
+}
+.settings-block h3,.workshop-spec .workshop-title{
+  border-bottom:1px solid var(--deck-rule);color:var(--deck-paper);
+}
+.rp .settings-block{border-radius:0}
+.rp .settings-slider input[type=range]{accent-color:#ef6446}
+@media(min-width:920px) and (min-height:510px) and (min-aspect-ratio:4/3){
+  .rp .settings-slider input[type=range]{background:linear-gradient(to right,#ec5336 var(--volume-fill),#60443b 0)}
+  .rp .settings-slider input::-webkit-slider-thumb{background:var(--deck-paper);border-color:#392824}
+}
+.rp :is(.settings-actions,.workshop-footer,.stats-footer,.single-actions),#collection form{
+  border-color:var(--deck-rule);color:var(--deck-muted);
+}
+
+/* Garage illustration and the five component callouts. */
+#tacticsLab :is(#labTitle,.part-count){color:var(--deck-paper);background:#a42d21}
+#tacticsLab .workshop-blueprint,.rp .spec-illustration{
+  border-color:var(--deck-rule);background-color:#271e20;
+  background-image:linear-gradient(#ffbd8010 1px,transparent 1px),
+    linear-gradient(90deg,#ffbd8010 1px,transparent 1px),radial-gradient(#654032,#241d20 76%);
+  background-size:22px 22px,22px 22px,auto;
+}
+.workshop-blueprint img{mix-blend-mode:normal}
+.workshop-blueprint .blueprint-leaders{color:#ffe0b4}
+.workshop-blueprint .blueprint-leaders .active{color:#ff9164}
+#tacticsLab .workshop-blueprint .part-hotspot{
+  color:var(--deck-paper);background:#302322;border-color:#da9d73;
+}
+#tacticsLab .part-hotspot:is([aria-pressed=true],:hover,:focus-visible){
+  background:#ad3325;border-color:#ffcf75;
+}
+#tacticsLab .part-tile,.rp #garageTypes button,#collection nav button{
+  border-radius:0;border-color:var(--deck-rule);color:var(--deck-paper);
+  background:var(--deck-face);
+}
+#tacticsLab .part-tile[aria-pressed=true],#tacticsLab #garageTypes button[aria-pressed=true],
+#collection nav button[aria-pressed=true]{
+  --shade:#14534e;border-color:var(--deck-teal);box-shadow:inset 0 -3px var(--deck-teal);
+}
+#tacticsLab .part-tile:hover,#collection nav button:hover,.rp #garageTypes button:hover{border-color:var(--deck-gold)}
+#tacticsLab .goal{background:#241b19;color:#ffda97;border-left-color:#ffa844}
+#tacticsLab .spec-traits li:before{color:var(--deck-paper);background:#146456}
+#tacticsLab .spec-traits li+li:before{background:#a62d20}
+.rp .locked-icon{color:#ffc480}
+.rp .spec-illustration svg,.rp .tile-drawing svg,#entries article svg{filter:drop-shadow(0 1px 1px #ffda9980)}
+
+/* Records and collection. */
+#statsTitle,#entries .collection-group,.stats-block h3{letter-spacing:.015em}
+#playerStats .rp-header{height:auto;position:relative;padding:.4em 0 .75em;margin-bottom:.75em}
+#playerStats .rp-kicker{font:800 .73rem/1.2 Arial,sans-serif;letter-spacing:.12em;transform:none}
+#playerStats .race-check{position:static;background-size:1em 1em}
+#playerStats .stats-footer{position:static}
+.stats-metrics dd,.stats-block h3{color:var(--trim)}
+.stats-list li strong{color:var(--deck-paper)}
+.stats-bar{background:#181415}
+.stats-bar i{background:var(--trim)}
+.stats-bar.dnf i{background:#ff7760}
+#entries article{--shade:#432725;border-top-color:#ff7652}
+#entries article:has(.locked-icon){--shade:#322a2b;border-top-color:#b0896d}
+#entries article:has(svg){--shade:#193c3b;border-top-color:#58dfbf}
+#entries article small,#entries .collection-group{color:var(--deck-gold)}
+#entries article p{color:#f3dcc3}
+#entries .collection-group{font-size:clamp(20px,2vw,28px)}
+
+/* Race overlays and results. */
+#raceHeader,#loadout,.call,#toast:not(:empty),#effectTip{
+  background:var(--deck);color:var(--deck-paper);border-color:var(--deck-red);
+}
+#raceHeader em,.call b,.call time,#effectTip strong{color:#ff9a79}
+main:has(#intro[hidden]):has(#panel[hidden]) #portraitRaceDeck{color:var(--deck-paper)}
+#portraitRaceDeck .portrait-race-kicker{color:#ff9979}
+#panel[data-result]:not(.shop,:has(.decision-head)) h2,#panel .earned,#panel .race-debrief h3{color:var(--deck-gold)}
+#panel[data-result=out]:not(.shop,:has(.decision-head)) h2{color:#ff9076}
+#panel[data-result] .race-debrief li,#panel[data-result]:not(.shop) .field span{
+  background:#382925;border-color:var(--deck-rule);
+}
+#panel[data-result] .race-debrief .debrief-part{color:var(--deck-teal)}
+#panel[data-result]:not(.shop) .field .warn{background:#922d21}
+#panel[data-result]:not(.shop) .field .medium{background:#166358}
 
 </style>
 <main>
@@ -1526,7 +1743,7 @@ const garageSlots=["engine","wheels","spoiler","chassis","suspension"]
 const garageSlotLabels={engine:"Engine",wheels:"Wheels",spoiler:"Spoiler",chassis:"Chassis",suspension:"Suspension"}
 const garageParts={
   "stock-engine":{slot:"engine",name:"Stock Engine",effect:"Standard acceleration."},
-  "hybrid":{slot:"engine",name:"Supercharged Engine",effect:"Charge Up stores energy. Discharge adds 2 pull per charge and raises the limiter."},
+  "hybrid":{slot:"engine",name:"Supercharged Engine",effect:"Charge Up restores grip and stores energy. Discharge adds 2 pull per charge and raises the limiter."},
   "spin-drive":{slot:"engine",name:"Spin Drive",effect:"Controlled Spin triggers recovery without retirement. Spin exits launch you forward."},
   "ram-air":{slot:"engine",name:"Ram-Air Engine",effect:"Extra pull from Slipstream, Corner Draft and Slingshot."},
   "high-rev":{slot:"engine",name:"High-Rev Engine",effect:"+12 km/h limit and stronger pull above 200. Redline raises the limit again."},
@@ -1536,7 +1753,7 @@ const garageParts={
   "slicks":{slot:"wheels",name:"Racing Slicks",effect:"Store up to five grip instead of four."},
   "drift":{slot:"wheels",name:"Drift Tires",effect:"Retain more speed in spins. Drift at low grip for a partial spin bonus."},
   "dynamo":{slot:"wheels",name:"Dynamo Wheels",effect:"Spending grip stores charge for Discharge."},
-  "recovery":{slot:"wheels",name:"Recovery Wheels",effect:"Hold line restores two grip."},
+  "recovery":{slot:"wheels",name:"Recovery Wheels",effect:"Hold line and Charge Up restore two grip."},
   "stock-spoiler":{slot:"spoiler",name:"Stock Spoiler",effect:"Standard aerodynamics."},
   "curved":{slot:"spoiler",name:"Curved Spoiler",effect:"Corner Draft follows a nearby rival through a corner for a faster exit."},
   "low-drag-wing":{slot:"spoiler",name:"Low-Drag Wing",effect:"+9 km/h limit and stronger pull above 215 km/h."},
@@ -1755,11 +1972,11 @@ const workshopCatalog                     = [
   ["Bump Draft Coupler","Chasing within 25 fields: spend 1 grip for a strong tow with a small traction risk.",c=>c.straight&&c.traffic==="chase"&&c.gap<=25&&c.grip>=2&&burst(c.grip-1,5,16,.12)],
   ["Pressure Vent","A rival within 25 fields behind: hold your speed for 1 s to recover 2 grip.",c=>c.straight&&c.traffic==="defend"&&c.gap<=25&&c.grip<=c.cap-2&&({...burst(refill(c,2),0,10),holdSpeed:true})],
   ["Overtake Relay","After a successful Slipstream or Chain Draft: spend 2 grip to stretch the attack.",c=>c.straight&&["Slipstream","Chain Draft"].includes(c.previous)&&c.grip>=3&&burst(c.grip-2,7,18,.10)],
-  ["Long-Run Converter","On a clear lap-three straight above 195 km/h: spend 1 grip to raise the rev limit by 15 km/h for 2.6 s.",c=>c.straight&&c.traffic==="clear"&&c.lap===2&&c.speed>=195&&c.grip>=2&&({...burst(c.grip-1,3,26),overRev:15})],
+  ["Long-Run Converter","Clear lap-three straight at 195+ km/h: spend 1 grip for 2.6 s of pull and +15 km/h until the next decision.",c=>c.straight&&c.traffic==="clear"&&c.lap===2&&c.speed>=195&&c.grip>=2&&({...burst(c.grip-1,3,26),overRev:15})],
   ["Emergency Starter","While last, below 155 km/h and low on grip: get a short, modest push without spending grip.",c=>c.straight&&c.lastCar&&c.speed<155&&c.grip<=1&&burst(c.grip,4,10)],
   ["Crosswind Baffle","On a straight after a damp corner: sacrifice a little speed to regain 1 grip.",c=>c.straight&&c.wet&&c.grip<c.cap&&burst(refill(c,1),-1,7)],
   ["Defensive Flywheel","A close rival behind and at least 3 grip: spend 1 grip to accelerate away.",c=>c.straight&&c.traffic==="defend"&&c.gap<=35&&c.grip>=3&&burst(c.grip-1,5,12)],
-  ["Final-Duel Battery","In the three-car final, chasing a rival within 45 fields: spend 2 stored charge and 1 grip on a long burst.",c=>c.straight&&c.finalCar&&c.traffic==="chase"&&c.gap<=45&&c.grip>=2&&c.charge>=2&&({...burst(c.grip-1,5,23,.06),chargeSpend:2})],
+  ["Final-Duel Battery","In the final, chasing a rival within 45 fields: spend 2 stored charge and 1 grip on a long burst.",c=>c.straight&&c.finalCar&&c.traffic==="chase"&&c.gap<=45&&c.grip>=2&&c.charge>=2&&({...burst(c.grip-1,5,23,.06),chargeSpend:2})],
   ["Apex Jack","In a sharp dry corner at 0–1 grip: brake early to recover 3 grip.",c=>!c.straight&&!c.wet&&c.sharp>=7&&c.grip<=1&&entry(refill(c,3),c.safe-24,-1)],
   ["Water Squeegee","Entering a damp corner with little grip: slow down to recover 2 grip and store 1 charge if you have room.",c=>!c.straight&&c.wet&&c.grip<=2&&({...entry(refill(c,2),c.safe-12,-1),chargeGain:c.charge<c.chargeCap?1:0})],
   ["Kerb Skates","A shallow dry corner with room around you: spend 1 grip for a quicker entry but weaker exit.",c=>!c.straight&&!c.wet&&c.sharp<=5&&c.traffic==="clear"&&c.grip>=3&&entry(c.grip-1,c.safe+12,-1,1)],
@@ -1903,11 +2120,37 @@ const tracks=layouts.map(layout=>{
 })
 const {turns,race,limit,lapLength}=tracks[0]
 
+// The profile starts at the car on a straight, or at the upcoming turn's
+// entry on a corner card. All distances here are in track fields.
+function roadForecast(s       ){
+  const track=tracks[s.track]
+  const straight=s.straights<s.next
+  const turn=track.turns[s.next]
+  const following=track.turns[s.next+1]
+  const finish=track.race.finish/scale
+  const position=s.cars[0] .position/scale
+  const corner=turn?{kind:"bend",label:turn.direction>0?"Right turn":"Left turn",length:turn.length}:null
+  if(straight){
+    const length=(turn?.start??finish)-position
+    const road={kind:"straight",label:"Remaining straight",length}
+    return {sections:corner?[road,corner]:[road],marker:turn?length-approach:length,
+      toFinish:!turn,afterExit:false}
+  }
+  const length=(following?.start??finish)-turn .end
+  const tactical=track.tacticalStraights.has(s.next)
+  const untilChoice=tactical?straightLeadIn:following?length-approach:length
+  return {sections:[corner ,{kind:"straight",label:"Straight",length}],marker:turn .length+untilChoice,
+    toFinish:!tactical&&!following,afterExit:true}
+}
+
+function speedLimit(d       ){
+  return d.maxSpeed+(d.overRev??0)
+}
 // Harder to gain speed at high revs. Keep pulling down the long straights.
 function accelerate(speed       , d       , extra       ) {
   // Carry tenths of a km/h between ticks. Position and speed stay integral.
   const base=speed<100?40:speed<140?32:speed<180?23:speed<205?15:speed<230?10:8
-  const cap=d.maxSpeed+(d.boostTicks>0?d.overRev:0)
+  const cap=speedLimit(d)
   const headroom=cap-speed
   const pull=Math.min(100,Math.max(0,headroom*2))
   const gain=Math.floor(base*Math.max(30,pull)/100)+Math.floor(extra*pull/10)
@@ -1939,7 +2182,7 @@ const parts = [
   ["Draft fins","Stronger Slipstream with no traction risk."],
   ["Stability kit","Halve recovery time after a spin."],
   ["Underdog","Extra acceleration when running at the back."],
-  ["Cooling ducts","Hold line and Cool tires restore 2 grip."],
+  ["Cooling ducts","Hold line, Charge Up and Cool tires restore 2 grip."],
   ["Electric boost","Straight · 1.6 s of boost. Can lose traction."],
   ["Grip injector","Straight · Lift briefly to recover 2 grip."],
   ["Aero flap","Once per lap · Cushions a fast entry and adds exit pull, but can still spin."],
@@ -1962,11 +2205,16 @@ const legacyCalendar=[0,1,2,0,2,1,2,0,1,2]
 // Existing circuit IDs are stable. New venues keep the original progression's
 // mixed/technical/dry groups without reusing a venue during a new season.
 const calendar=[0,1,2,3,4,5,6,7,8,9]
-const calendarVersion=2
+const calendarVersion=3
+const shortCalendar=calendar.slice(0,5)
+function eliminationRules(version        ){
+  if(version===calendarVersion)return {venues:shortCalendar,cut:2}
+  if(version===2)return {venues:calendar,cut:1}
+  if(version===undefined)return {venues:legacyCalendar,cut:1}
+  throw new RangeError("Unknown Elimination calendar")
+}
 function eliminationCircuit(cup                                       ) {
-  if(cup.calendarVersion!==undefined&&cup.calendarVersion!==calendarVersion)
-    throw new RangeError("Unknown Elimination calendar")
-  const id=(cup.calendarVersion===calendarVersion?calendar:legacyCalendar)[cup.round]
+  const id=eliminationRules(cup.calendarVersion).venues[cup.round]
   if(id===undefined)throw new RangeError("Invalid Elimination round")
   return id
 }
@@ -2001,12 +2249,20 @@ function offers(seed       , round       , owned         =[]) {
 }
 
 const runTactics = [
-  {id:"cool-entry", name:"Cool Entry",
-    detail:"Dry corner with low grip: enter 12 km/h slower than Hold Line to recover 2 grip. Standard attack returns with traction or Cooling ducts."},
-  {id:"wet-exit", name:"Wet Exit",
-    detail:"Damp corner with at least 2 grip: trade entry speed and 1 grip for a faster exit, with a spin risk."},
-  {id:"short-burst", name:"Short Burst",
-    detail:"On a tactical straight, chasing within 75 fields with at least 2 grip: stronger pull for 0.8 seconds instead of 1.8. Spends 1 grip."}
+  {id:"cool-entry", name:"Cool Entry", trigger:"Dry corner · 0–2 grip",
+    detail:"Enter 12 km/h below the limit to recover 2 grip. Cooling ducts disable this tactic."},
+  {id:"wet-exit", name:"Wet Exit", trigger:"Damp corner · 2+ grip",
+    detail:"Spend 1 grip for a stronger exit at the safe entry speed. You can still spin."},
+  {id:"short-burst", name:"Short Burst", trigger:"Chasing · 2+ grip",
+    detail:"Spend 1 grip for a hard 0.8 s burst on the straight. Medium traction risk."},
+  {id:"steady-pull", name:"Steady Pull", trigger:"Clear straight · 2+ grip",
+    detail:"Spend 1 grip for 2.4 s of steady acceleration with low traction risk."},
+  {id:"lift-coast", name:"Lift & Coast", trigger:"Straight · 0–2 grip",
+    detail:"Ease off for 1.5 s to recover 2 grip safely."},
+  {id:"early-turn", name:"Early Turn", trigger:"Corner · 2+ grip",
+    detail:"Enter 12 km/h below the limit and spend 1 grip for a strong, safe exit."},
+  {id:"guard-line", name:"Guard Line", trigger:"Defending a straight",
+    detail:"Hold off a nearby rival with a safe 0.7 s burst. Costs 1 grip."}
 ]
 
 // Read-only compatibility for Elimination checkpoints made before APX-038.
@@ -2043,8 +2299,19 @@ function seasonOffers(cup               ){
   return cup.seasonWorkshop===1?[...legacy,...workshopOffer(cup.seed,cup.round,owned)]:legacy
 }
 function midseasonTactics(cup               ){
-  return cup.elimination&&cup.round>=2&&!cleanRunTactic(cup.runTactic)
-    ? runTactics.filter(t=>t.id!==cup.labTactic):[]
+  if(!cup.elimination||cup.round<2||cleanRunTactic(cup.runTactic))return []
+  const remaining=eliminationRules(cup.calendarVersion).venues.slice(cup.round)
+  const pool=runTactics.filter(t=>{
+    if(t.id===cup.labTactic)return false
+    if(t.id==="cool-entry"&&seasonParts(cup).includes(9))return false
+    if(t.id==="wet-exit")return remaining.some(id=>tracks[id] .turns.some(turn=>turn.road<0))
+    return true
+  })
+  for(let i=0;i<3;i++){
+    const j=i+Math.floor(cornerRoll(cup.seed,6300+i)*(pool.length-i))
+    ;[pool[i],pool[j]]=[pool[j] ,pool[i] ]
+  }
+  return pool.slice(0,3)
 }
 function selectRunTactic(cup               , value        )               {
   const tactic=midseasonTactics(cup).find(t=>t.id===value)
@@ -2087,9 +2354,9 @@ function eliminationRace(cup               ){
 }
 function completeRound(cup               ,s       )                {
   const order=finishOrder(s)
-  const last=order.at(-1)
-  if(last===0)throw new Error("Cannot advance after elimination")
-  const remaining=s.rivals.filter((_,i)=>i+1!==last)
+  const eliminated=order.slice(-eliminationRules(cup.calendarVersion).cut)
+  if(s.out||eliminated.includes(0))throw new Error("Cannot advance after elimination")
+  const remaining=s.rivals.filter((_,i)=>!eliminated.includes(i+1))
   return {...cup,credited:s.credited,round:cup.round+1,history:[...cup.history,order.map(id=>id?s.rivals[id-1] .identity:-1)],
     ids:remaining.map(r=>r.identity),garages:remaining.map(r=>[...r.build])}
 }
@@ -2289,16 +2556,21 @@ function componentCards(s      ,list         ){
   const common={grip:s.grip,risk:"Safe"}
   if(straight){
     if(room&&(boosted||chassis.id==="battery"))list.push({...common,component:boosted?engine.id:chassis.id,
-      name:"Charge Up",detail:"Hold speed · +1 charge",grip:Math.min(gripLimit(s),s.grip+1),chargeGain:1,boost:0,ticks:12,failure:0})
+      name:"Charge Up",detail:"Hold speed · +1 charge",grip:Math.min(gripLimit(s),s.grip+holdRecovery(s)),chargeGain:1,boost:0,ticks:12,failure:0})
     if(s.charge)list.push({...common,component:"energy",name:"Discharge",detail:"Spend "+s.charge+" charge · +20 km/h limit",
       boost:s.charge*(boosted?2:1.3),ticks:20,overRev:20,failure:0})
     if(engine.id==="high-rev"&&speed>200)list.push({...common,component:engine.id,name:"Redline",
-      detail:"+25 km/h limit · 2.4 s",boost:4,ticks:24,overRev:25,failure:0})
+      detail:"+25 km/h until next decision · 2.4 s pull",boost:4,ticks:24,overRev:25,failure:0})
     if(engine.id==="short-ratio-engine"&&speed<175&&s.grip>=2&&context==="chase")
       list.push({...common,component:engine.id,name:"Torque Burst",detail:"Hard pull · 1.6 s",boost:5,ticks:16,failure:.08,grip:s.grip-1,risk:"Low risk"})
   }else{
     const safe=limit(s.next),turn=turns[s.next]
     const corner={...common,speed:safe,exitPull:0}
+    if(room>0&&(boosted||chassis.id==="battery")&&!s.legacySpecials){
+      const hold=list[0]
+      list[0]={...hold,name:"Charge Up",component:boosted?engine.id:chassis.id,
+        detail:hold.detail+" · +1 charge",chargeGain:1}
+    }
     if(engine.id==="spin-drive")list.push({...corner,component:engine.id,name:"Controlled Spin",risk:"Spin · no DNF",
       detail:"Spin for a launch · +2 grip",grip:Math.min(gripLimit(s),s.grip+2)})
     if(wheels.id==="drift"&&s.grip<=2)list.push({...corner,component:wheels.id,name:"Drift",detail:"Slide · partial spin boost",
@@ -2344,7 +2616,7 @@ function tuneSpecial(s      ,card       )       {
     if("speed" in card?(card.grip>s.grip||card.chargeGain):card.boost<=0||card.holdSpeed)return card
   }
   if(card.name==="Controlled Spin"||card.name==="Short Burst"||card.name==="Cool Entry")return card
-  if(card.name==="Charge Up")return {...card,grip:s.grip}
+  if(card.name==="Charge Up")return card
   if(card.name==="Manage the Gap"||card.name==="Grip injector"){
     return {...card,boost:-2,ticks:12,failure:0,risk:"Safe",detail:"Lift for 1.2 s · Recover grip"}
   }
@@ -2389,6 +2661,20 @@ function spendReserve(s      ,card       )       {
     risk:risk.failure>=(floor??0)?risk.label:"Low risk"}
 }
 
+// Apply after grip reserves so a one-use card always benefits from both.
+function reduceSingleUseRisk(s      ,card       )       {
+  const chance=card.specialRisk??0
+  if(!chance)return card
+  const specialRisk=chance>=.55?.15:chance>=.25?.08:chance/2
+  if("speed" in card){
+    const turn=tracks[s.track] .turns[s.next]
+    const entry=s.grip+(card.entryBonus??0)+cornerGripOffset(s,turn)
+    const ordinary=riskAt(s.next,card.speed,entry,s.track)
+    return {...card,specialRisk,risk:ordinary.failure>=specialRisk?ordinary.label:"Low risk"}
+  }
+  return {...card,failure:specialRisk,specialRisk,risk:"Low risk"}
+}
+
 function options(s      ,id=0)         {
   const {turns,limit,race}=tracks[s.track]
   const list         =standardOptions(s,id)
@@ -2401,6 +2687,15 @@ function options(s      ,id=0)         {
     if(straight&&has("short-burst")&&s.grip>=2&&situation(s,id).context==="chase"){
       list[2]={name:"Short Burst",detail:"Stronger pull · 0.8 s",boost:6,ticks:8,failure:.25,
         grip:s.grip-1,risk:"Medium risk"}
+    }else if(straight&&has("steady-pull")&&s.grip>=2&&situation(s,id).context==="clear"){
+      list[2]={name:"Steady Pull",detail:"Steady pull · 2.4 s",boost:3,ticks:24,failure:.08,
+        grip:s.grip-1,risk:"Low risk"}
+    }else if(straight&&has("lift-coast")&&s.grip<=2){
+      list[2]={name:"Lift & Coast",detail:"Lift for 1.5 s",boost:-3,ticks:15,failure:0,
+        grip:s.grip+2,risk:"Safe"}
+    }else if(straight&&has("guard-line")&&s.grip>=1&&situation(s,id).context==="defend"){
+      list[2]={name:"Guard Line",detail:"Defensive burst · 0.7 s",boost:4,ticks:7,failure:0,
+        grip:s.grip-1,risk:"Safe"}
     }else if(!straight){
       const road=turns[s.next] .road, safe=limit(s.next)
       if(has("cool-entry")&&road===0&&s.grip<=2&&!s.build.includes(9)){
@@ -2409,6 +2704,9 @@ function options(s      ,id=0)         {
       }else if(has("wet-exit")&&road<0&&s.grip>=2){
         list[2]={name:"Wet Exit",detail:safe+" km/h · Fast exit",speed:safe,
           exitPull:3,grip:s.grip-1,risk:"Safe"}
+      }else if(has("early-turn")&&s.grip>=2){
+        list[2]={name:"Early Turn",detail:(safe-scale)+" km/h · Fast exit",speed:safe-scale,
+          exitPull:4,grip:s.grip-1,risk:"Safe"}
       }
     }
   }
@@ -2444,7 +2742,7 @@ function options(s      ,id=0)         {
     const ctx={straight,traffic:context,gap,wet:turn.road<0,sharp:turn.sharpness,
       grip:s.grip,cap:gripLimit(s),charge:s.charge,chargeCap:hybridCapacity(s),speed:s.cars[0] .speed,safe:limit(index),
       lap:Math.floor(index/4),lastCar:s.cars[0] .position<Math.min(...s.cars.slice(1).map(car=>car.position)),
-      finalCar:s.cars.length===3,previous:straight?(s.workshopStraight??""):(s.workshopPrevious??"")}
+      finalCar:s.cars.length===3||s.cars.length===4,previous:straight?(s.workshopStraight??""):(s.workshopPrevious??"")}
     for(const system of s.build){
       if(!isWorkshopUpgrade(system)||s.used.includes(system))continue
       const card=workshopCard(system,ctx)
@@ -2456,6 +2754,7 @@ function options(s      ,id=0)         {
     if(card.scenario||card.component||card.system!==undefined||card.name==="Wet Exit")
       list[i]=tuneSpecial(s,card)
     if(i>=2&&s.grip>=4)list[i]=spendReserve(s,list[i] )
+    if(card.system!==undefined&&card.system!==12)list[i]=reduceSingleUseRisk(s,list[i] )
   }
   return list
 }
@@ -2520,18 +2819,18 @@ function chargeAfterChoice(d       ,pick       ,speed       ){
   const braking=b?.suspension.id==="kinetic"&&"speed" in pick&&speed-pick.speed>=40?1:0
   return Math.min(capacity,Math.max(0,d.charge-(pick.chargeSpend??0))+dynamo+(pick.chargeGain??braking))
 }
-function holdsSpeed(pick       ){return pick.name==="Charge Up"||pick.holdSpeed===true}
+function holdsSpeed(pick       ){return (pick.name==="Charge Up"&&!("speed" in pick))||pick.holdSpeed===true}
 
 function commitTactic(s        ,d        ,id        ,choice        ) {
   const {turns,limit,race}=tracks[s.track]
   const pick=options(id===0?s:{...d,cars:s.cars},id)[choice]
   if(manualEvent(d))d.tow=pick.name==="Slipstream"||pick.name==="Corner Draft"||pick.name==="Chain Draft"
   d.holdSpeed=holdsSpeed(pick)
-  d.overRev=pick.overRev??0
+  if(manualEvent(d))d.overRev=pick.overRev??0
   d.charge=chargeAfterChoice(d,pick,s.cars[id] .speed)
   if(id===0&&manualEvent(d))d.moves={...d.moves,[pick.name]:(d.moves[pick.name]??0)+1}
   d.lastChoice=choice
-  d.workshopPrevious=pick.name
+  d.workshopPrevious=pick.name==="Charge Up"&&"speed" in pick?"Hold line":pick.name
   if(pick.system===12)d.aeroLap=Math.floor(d.next/4)
   if(pick.system!==undefined&&!d.used.includes(pick.system))d.used=[...d.used,pick.system]
   d.message=pick.name
@@ -2599,7 +2898,7 @@ function simulateTick(s       ,choice                 ,previewExit        )     
   const deciding=player.phase==="decision"
   if(deciding && (choice===undefined||!Number.isInteger(choice)||!options(s)[choice])) return s
   if(player.phase==="running" && due(s,player.position) && manualEvent(s)){
-    return {...s,cars:[race.pause(player),...s.cars.slice(1)]}
+    return {...s,overRev:0,cars:[race.pause(player),...s.cars.slice(1)]}
   }
   const n={...s,rivals:s.rivals.map(d=>({...d}))}
   if(deciding){
@@ -2722,22 +3021,22 @@ const challenges                                      ={
   hybrid:{runs:2},
   "spin-drive":{equipped:"compliance-suspension",move:["Settle chassis",2],top:5},
   "ram-air":{equipped:"draft-chassis",move:["Slingshot",2],top:4},
-  "high-rev":{race:5,top:1},
+  "high-rev":{race:4,top:1},
   "short-ratio-engine":{equipped:"launch",race:3,top:3},
   rain:{runs:1},
-  slicks:{equipped:"rain",race:6,top:3},
-  drift:{equipped:"spin-drive",move:["Controlled Spin",3],top:4},
+  slicks:{equipped:"rain",race:3,top:3},
+  drift:{equipped:"spin-drive",move:["Controlled Spin",2],top:4},
   dynamo:{equipped:"hybrid",move:["Discharge",2],top:3},
   recovery:{upgrade:9,encounter:"Hairpin",top:5},
   curved:{equipped:"draft-chassis",encounter:"Closing Door",top:5},
-  "low-drag-wing":{race:7,top:2},
+  "low-drag-wing":{race:3,top:2},
   active:{equipped:"exit-wing",encounter:"High Curbs",top:2},
-  vortex:{equipped:"drift",move:["Drift",3],top:3},
+  vortex:{equipped:"drift",move:["Drift",2],top:3},
   "exit-wing":{upgrade:4,encounter:"Double Apex",top:4},
   "draft-chassis":{upgrade:6,move:["Slipstream",1]},
-  battery:{equipped:"hybrid",move:["Charge Up",3],race:4},
-  gyro:{equipped:"spin-drive",move:["Controlled Spin",1],race:9,top:2},
-  lightweight:{race:10,top:1},
+  battery:{equipped:"hybrid",move:["Charge Up",2],race:4},
+  gyro:{equipped:"spin-drive",move:["Controlled Spin",1],race:4,top:2},
+  lightweight:{race:5,top:1},
   launch:{rival:2,equipped:"compliance-suspension",top:6},
   "rival-suspension":{runs:3},
   reactive:{equipped:"rival-suspension",move:["Cover inside",2],top:3},
@@ -2759,16 +3058,17 @@ function challengeLabel(id           ){
   return rules.join(" · ")
 }
 
-function finishAchievements(p               ,s       ,race       ,order         ){
+function finishAchievements(p               ,s       ,race       ,order         ,version        ){
   const owned={...p.owned},earned         =[]
   const place=order.indexOf(0)+1
-  if(!s.tireManagement||s.out||s.cars[0] .phase!=="finished"||!place||place===order.length||race<1||race>10)
+  const {venues,cut}=eliminationRules(version)
+  if(!s.tireManagement||s.out||s.cars[0] .phase!=="finished"||!place||place>order.length-cut||race<1||race>venues.length)
     return {progress:p,earned}
-  const eliminated=s.rivals[order.at(-1) -1] .identity
+  const eliminated=order.slice(-cut).map(id=>s.rivals[id-1] .identity)
   for(const id of Object.keys(challenges)                ){
     const c=challenges[id]
     if(c.runs||owned[id]!==undefined||c.race&&race!==c.race||c.top&&place>c.top)continue
-    if(c.rival!==undefined&&eliminated!==c.rival)continue
+    if(c.rival!==undefined&&!eliminated.includes(c.rival))continue
     if(c.equipped&&s.careerBuild?.[garageParts[c.equipped].slot].id!==c.equipped)continue
     if(c.upgrade!==undefined&&!s.build.includes(c.upgrade))continue
     if(c.move&&(s.moves[c.move[0]]??0)<c.move[1])continue
@@ -2784,12 +3084,13 @@ function finishAchievements(p               ,s       ,race       ,order         
 
 // A cut, a retirement or the final race ends one Elimination run.
 // A returning saved attempt has the same ID, so it cannot count twice.
-function finishRunAchievements(p               ,s       ,race       ,attemptId       ){
+function finishRunAchievements(p               ,s       ,race       ,attemptId       ,version        ){
   const earned         =[]
   const ids=p.starterRunIds
-  if(!s.tireManagement||!Number.isInteger(race)||race<1||race>10||!attemptId||attemptId.length>80||
+  const {venues,cut}=eliminationRules(version)
+  if(!s.tireManagement||!Number.isInteger(race)||race<1||race>venues.length||!attemptId||attemptId.length>80||
     ids.length>=3||ids.includes(attemptId)||
-    (!s.out&&(s.cars[0] .phase!=="finished"||(race!==10&&rank(s)!==s.cars.length))))
+    (!s.out&&(s.cars[0] .phase!=="finished"||(race!==venues.length&&rank(s)<=s.cars.length-cut))))
     return {progress:p,earned}
   const starterRunIds=[...ids,attemptId],owned={...p.owned}
   for(const id of Object.keys(challenges)                ){
@@ -2845,7 +3146,7 @@ function recordTick(log                          ,before     ,after     ){
     const d=i?after.rivals[i-1] :after
     const stats=log.drivers[i]
     stats.peakKmh=Math.max(stats.peakKmh,car.speed)
-    if(car.speed===stats.maxKmh)stats.limiterTicks++
+    if(car.speed===speedLimit(d))stats.limiterTicks++
     if(d.next!==prev.next||d.straights!==prev.straights){
       const field={...prev,cars:before.cars,rivals:before.rivals}
       const {straight,context,gap}=situation(field,i)
@@ -3066,16 +3367,24 @@ function addRaceStat(stats          ,log            )        {
   const retired=log.status==="retired", place=log.place
   if(!retired&&(!Number.isInteger(place)||place<1||place>grid))return false
   const cup=log.cup, round=cup?.round??0
-  if(cup&&(cup.format!=="elimination"||!Number.isInteger(round)||round<1||round>calendar.length))return false
+  let finalRound=0,cut=0
+  if(cup){
+    try{
+      const rules=eliminationRules(cup.calendarVersion)
+      finalRound=rules.venues.length
+      cut=rules.cut
+    }catch{return false}
+    if(cup.format!=="elimination"||!Number.isInteger(round)||round<1||round>finalRound)return false
+  }
 
   const result=cup?stats.elimination:stats.single
   if(retired)result.retired++
   else result.finishes[place-1]=(result.finishes[place-1]??0)+1
   if(cup){
     stats.deepestRound=Math.max(stats.deepestRound,round)
-    if(retired||place===grid||round===calendar.length)
+    if(retired||place>grid-cut||round===finalRound)
       stats.runDepths[round-1]=(stats.runDepths[round-1]??0)+1
-    if(!retired&&round===calendar.length&&place===1)stats.championships++
+    if(!retired&&round===finalRound&&place===1)stats.championships++
     const chosen=cup.chosen
     if(chosen&&parts.some(([name])=>name===chosen))countStat(stats.upgrades,chosen)
     for(const slot of garageSlots){
@@ -3851,6 +4160,94 @@ function cockpitFrame(s,blend,running){
   return {positions,place,nearest}
 }
 
+// Forecast only the uninterrupted run to the flag. The live race still
+// advances through the normal logging, rewards and checkpoint code.
+function finishCameraPlan(snapshot){
+  const player=snapshot.cars[0]
+  if(snapshot.out||player.phase!=="running"||
+    tracks[snapshot.track].race.finish-player.position>10*(ceiling+30))return null
+  let forecast=snapshot
+  for(let i=0;i<10;i++){
+    forecast=advance(forecast)
+    if(forecast.out||forecast.cars[0].phase==="decision")return null
+    if(forecast.cars[0].phase==="finished")break
+  }
+  if(forecast.cars[0].phase!=="finished")return null
+  const finishTick=forecast.cars[0].tick
+  while(forecast.cars.some(car=>car.phase!=="finished"))forecast=driveTick(forecast)
+  const order=forecast.cars.map((car,id)=>({id,tick:car.tick}))
+    .sort((a,b)=>a.tick-b.tick||a.id-b.id)
+  const place=order.findIndex(car=>car.id===0)
+  // Fit leaders into the approach and trailers into a short post-finish
+  // shot. Reserve separation for cars tied on the same simulation tick.
+  const before=Math.max(1,finishTick-order[0].tick)
+  const after=Math.max(1,order.at(-1).tick-finishTick)
+  const cars=order.map(({id,tick},index)=>{
+    const gap=tick-finishTick
+    const offset=gap<0?gap*Math.min(80,400/before):gap*Math.min(100,950/after)
+    return {id,crossing:1000+offset+(index-place)*34}
+  })
+  return {finishTick,cars,end:cars.at(-1).crossing+460}
+}
+
+function drawFinishCamera(plan,time){
+  const ink="#201931",cream="#fff0bd",red="#ed4539"
+  box(0,0,640,360,scenery[state.track].sky)
+  // Grandstand, crowd and trackside advertising.
+  box(0,42,640,62,ink)
+  for(let row=0;row<4;row++){
+    for(let i=0;i<80;i++){
+      const x=i*8+(row%2)*4,y=48+row*11
+      box(x,y,5,5,cream)
+      box(x-1,y+5,7,5,[red,"#57c6cd","#ffc350","#9d79ba"][(i*7+row+i%3)%4])
+    }
+  }
+  box(0,91,640,23,cream)
+  for(const x of [65,190,450,575])label("/// APEX",x,108,16,ink)
+  box(0,114,640,230,"#52495b")
+  box(0,116,640,4,cream)
+  box(0,338,640,4,cream)
+  for(let i=0;i<32;i++)box(i*20,342,20,18,i%2?red:cream)
+  const lanes=Math.min(plan.cars.length,6)
+  const spacing=216/lanes
+  for(let lane=1;lane<lanes;lane++){
+    for(let x=0;x<640;x+=60)box(x,120+lane*spacing,29,2,"#958699")
+  }
+  for(let i=0;i<28;i++){
+    box(312,114+i*8,8,8,i%2?ink:cream)
+    box(320,114+i*8,8,8,i%2?cream:ink)
+  }
+  box(258,44,124,70,ink)
+  box(258,44,124,5,red)
+  label("FINISH",320,77,25,cream)
+  label(venue().name.toUpperCase(),320,99,11,"#ffbd50")
+  const size=Math.min(1.48,spacing/44)
+  plan.cars.forEach(({id,crossing},index)=>{
+    const nose=320+(time-crossing)*.55
+    if(nose<0||nose>800)return
+    const identity=id?state.rivals[id-1].identity:0
+    const model=rivalModels[identity%rivalModels.length]
+    const paint=id?liveries[identity]:"#fff3cf"
+    const y=120+spacing*(index%lanes+.82)
+    ctx.save()
+    ctx.translate(nose-(model.half+11)*size,y)
+    ctx.scale(size,size)
+    box(-44,-3,88,6,"#30273e")
+    rivalProfile(model,paint,1,1,false)
+    box(-14,-19,28,10,id?ink:red)
+    label(id?String(identity+1):"YOU",0,-10,10,cream)
+    ctx.restore()
+  })
+  const passed=plan.cars.filter(car=>time>=car.crossing)
+  const width=Math.min(88,624/plan.cars.length)
+  passed.forEach(({id},index)=>{
+    const x=320+(index-plan.cars.length/2)*width
+    box(x,7,width-2,27,id?ink:red)
+    label("P"+(index+1),x+width/2,18,10,cream)
+    label(id?roster[state.rivals[id-1].identity].name.split(" ")[0]:"YOU",x+width/2,30,11,id?liveries[state.rivals[id-1].identity]:cream)
+  })
+}
+
 function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snapshot=null){
   // Use one canonical phase so equivalent loops have the same depth ties.
   roadFlow%=roadTexturePeriod
@@ -4057,7 +4454,8 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
   ctx.translate(-320,-280)
   box(222,253,196,54,"#a63827")
   box(224,255,192,50,"#160f0c")
-  for(let i=0;i<20;i++)box(231+9*i,261,7,5,i<car.speed*20/s.maxSpeed?(i<15?"#ffdfb3":"#ff625e"):"#584333")
+  const currentLimit=speedLimit(s)
+  for(let i=0;i<20;i++)box(231+9*i,261,7,5,i<car.speed*20/currentLimit?(i<15?"#ffdfb3":"#ff625e"):"#584333")
   // Keep the pixel-art housing, but rasterize its type at display resolution.
   const matrix=ctx.getTransform()
   const dial=$("dial")
@@ -4068,7 +4466,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
     if(node.textContent!==value)node.textContent=value
   }
   readout("carSpeed",preview||s.out?"000":String(car.speed).padStart(3,"0"))
-  readout("carLimit","MAX "+s.maxSpeed)
+  readout("carLimit","MAX "+currentLimit)
   readout("carPlace","P"+(snapshot?.place??rank(s)))
   ctx.restore()
   ctx.beginPath()
@@ -4175,6 +4573,7 @@ const cardCues={
   "Keep pace":"pace","Cool tires":"cool","Slipstream":"draft","Break tow":"break",
   "Build speed":"build","Overdrive":"overdrive","Cool Entry":"coolEntry","Wet Exit":"wetExit",
   "Short Burst":"burst","Torque Burst":"torque","Settle chassis":"settle",
+  "Steady Pull":"steadyPull","Lift & Coast":"liftCoast","Early Turn":"earlyTurn","Guard Line":"guardLine",
   "Electric boost":"electric","Grip injector":"inject","Aero flap":"aero",
   "Torque vector":"vector","Sprint cell":"cell"
 }
@@ -4216,6 +4615,10 @@ const cuePatterns={
   coolEntry:[["sine",670,455,.14,.15],["sine",355,530,.11,.16,.12]],
   wetExit:[["noise",1350,2110,.18,.21],["triangle",280,580,.13,.21,.04]],
   burst:[["square",180,380,.095,.085],["noise",700,2300,.17,.16]],
+  steadyPull:[["triangle",185,550,.14,.28],["sine",370,1100,.07,.28]],
+  liftCoast:[["sine",660,330,.13,.26],["noise",1600,440,.08,.2]],
+  earlyTurn:[["triangle",460,230,.12,.1],["sine",280,650,.14,.18,.1]],
+  guardLine:[["square",235,310,.08,.08],["square",310,400,.07,.11,.09]],
   torque:[["triangle",97,295,.19,.2],["noise",610,1560,.19,.25]],
   settle:[["noise",880,430,.11,.12],["sine",380,630,.13,.15,.07],["sine",700,860,.095,.15,.16]],
   electric:[["sine",210,960,.16,.28],["triangle",350,1050,.085,.3,.04]],
@@ -4534,7 +4937,7 @@ function saveAttempt(){
 }
 function startAttempt(){
   currentLog={...newLog(state),id:Date.now()+"-"+crypto.getRandomValues(new Uint32Array(1))[0],
-    started:new Date().toISOString(),cup:season?{format:'elimination',seed:season.seed,round:season.round+1,
+    started:new Date().toISOString(),cup:season?{format:'elimination',seed:season.seed,round:season.round+1,calendarVersion:season.calendarVersion,
       offered:seasonOffers({...season,build:season.build.slice(0,-1)}).map(i=>parts[i][0]),
       chosen:parts[season.build.at(-1)][0],...(legacyKit(season.starterPart)?{starterPart:season.starterPart}:{})}:null}
   attempts.unshift(currentLog)
@@ -4895,9 +5298,9 @@ const standardDecisionReference={
   "Full send":"Attack a dry corner from clear track. Carry more speed at the expense of grip and a greater chance of losing control."
 }
 const partDecisionReference={
-  "Charge Up":[["hybrid","battery"],"Hold speed to build charge and recover grip. Spend the stored energy later on a straight."],
-  "Discharge":[["hybrid","battery","dynamo","gyro","kinetic"],"Spend the charge you have stored on extra pull and a temporary increase to the speed limit."],
-  "Redline":[["high-rev"],"Push the speed limit higher on a fast straight. Not available when the engine is still below the activation speed."],
+  "Charge Up":[["hybrid","battery"],"Replaces Hold line in corners while storage has room. Recover grip and store one charge. On straights, hold speed while charging."],
+  "Discharge":[["hybrid","battery","dynamo","gyro","kinetic"],"Spend stored charge for 2 seconds of extra pull and +20 km/h to the speed limit until the next decision."],
+  "Redline":[["high-rev"],"Above 200 km/h on a straight, gain 2.4 seconds of extra pull and +25 km/h to the speed limit until the next decision."],
   "Torque Burst":[["short-ratio-engine"],"Gain strong pull on a slower chase straight. Costs grip and can fail, so save it for a rival you can catch."],
   "Controlled Spin":[["spin-drive"],"Deliberately enter recovery without retiring, then launch out. You lose time while recovering."],
   Drift:[["drift"],"Use a controlled slide while grip is low. It gives part of a spin bonus rather than the outright speed of a clean turn."],
@@ -4917,8 +5320,8 @@ function discover(straight,context,gap,choices){
 function awardParts(order){
   readGarage()
   const round=season.round+1
-  const race=finishAchievements(garageProgress,state,round,order)
-  const run=finishRunAchievements(race.progress,state,round,currentLog?.id??"")
+  const race=finishAchievements(garageProgress,state,round,order,season.calendarVersion)
+  const run=finishRunAchievements(race.progress,state,round,currentLog?.id??"",season.calendarVersion)
   if(run.progress!==garageProgress)saveGarage(markGarageUnlocks(garageProgress,run.progress))
   return [...race.earned,...run.earned]
 }
@@ -4997,7 +5400,7 @@ function showEntries(tab){
       card(move,owned?scenarioDecisionDetail(scenario):encounterRequirement(title,target),owned?title:"Locked",owned?"":lockedIcon)
     }
     heading("Seasonal decisions")
-    for(const tactic of runTactics)card(tactic.name,tactic.detail,"Run draft")
+    for(const tactic of runTactics)card(tactic.name,tactic.trigger+" · "+tactic.detail,"Run draft")
     for(const [id,[name,detail]] of parts.entries())if(partClass(id)===2)card(name,detail,isWorkshopUpgrade(id)?"Workshop special · rounds 3–10":"Install this season")
   }else if(tab===3){
     for(const [id,part] of Object.entries(garageParts)){
@@ -5119,7 +5522,7 @@ function renderStats(){
     ["Average finish · Single Race",statAvg(summary.averageSingle,"P")],
     ["Average finish · Elimination",statAvg(summary.averageElimination,"P")],
     ["Average round at run end",statAvg(summary.averageRound)],
-    ["Deepest round",stats.deepestRound?"R"+stats.deepestRound+" / "+calendar.length:"—"],
+    ["Deepest round",stats.deepestRound?"R"+stats.deepestRound:"—"],
     ["Championships",statCount.format(stats.championships)],
     ["Top speed",stats.topSpeed?stats.topSpeed+" km/h":"—"]
   ],"Retirements are counted as DNF, not as finishing positions.")
@@ -5230,7 +5633,7 @@ function effectIcon(kind){
 const effectGuide={
   entry:["Entry speed","Your driver aims to enter the corner at this speed. A faster entry needs more grip."],
   exit:["Exit speed","This estimates how fast your car will be moving as you leave the corner."],
-  exitDelta:["Exit difference","This compares your predicted exit speed with Hold line. A plus means faster, a minus means slower, and zero means the same speed."],
+  exitDelta:["Exit difference","This compares your predicted exit speed with the first card. A plus means faster, a minus means slower, and zero means the same speed."],
   grip:["Grip","At 4 or more grip, hard attacks are less likely to fail. Some spend two grip. Green arrows show how much you recover and red arrows show how much you spend."],
   risk:["Risk","More filled bars mean a greater chance of losing traction or spinning. A DNF ends your race."],
   safe:["Safe","This move carries no risk of a spin or traction loss."],
@@ -5240,8 +5643,8 @@ const effectGuide={
   pull:["Pull","Extra pull makes you accelerate faster. A higher number gives a stronger boost until you reach your speed limit."],
   hold:["Hold speed","Your car keeps its current speed for the time shown instead of accelerating."],
   lift:["Lift","Your driver eases off the throttle. The car slows down for the time shown."],
-  limit:["Speed limit","This raises your top speed by the amount shown. You still need enough road to reach it."],
-  duration:["Duration","This is how long the effect lasts in seconds. The countdown stops while you choose a tactic."]
+  limit:["Speed limit","Your top speed increases by the amount shown until the next decision, even after the pull ends."],
+  duration:["Duration","The timer applies to pull, lift or holding speed. A speed limit increase lasts until the next decision."]
 }
 const instrumentArt={
   exitDelta:'<path d="M1 12h30" stroke="#43291e" stroke-dasharray="3 2"/><path d="M4 20V9H1l7-8 7 8h-4v11Z" fill="#087461" stroke="#241924"/><path d="M21 4v11h-4l7 8 7-8h-4V4Z" fill="#e64726" stroke="#241924"/>',
@@ -5392,6 +5795,8 @@ function showCharge(){
 
 let state=start(), mode="intro", last=0, elapsed=0, visual=0
 let previousCars=state.cars
+let finishCamera=null
+let finishTime=0
 let roadFlow=0
 let rivalSide=1
 let audio, sound=preferences.sound, crashMs=0
@@ -5493,16 +5898,16 @@ function decisionBadge(o,index){
   const b=state.careerBuild, sources=[]
   const upgrade=id=>{if(state.build.includes(id))sources.push(parts[id][0])}
   const part=id=>{if(b?.[garageParts[id].slot].id===id)sources.push(garageParts[id].name)}
-  const added=o.component||o.system!==undefined||["Short Burst","Wet Exit","Cool Entry"].includes(o.name)
+  const added=o.component||o.system!==undefined||runTactics.some(t=>t.name===o.name)
   if(o.component)sources.push(o.component==="energy"?"Stored charge":garageParts[o.component].name)
   else if(added)sources.push(o.system!==undefined?"Race upgrade":"Run tactic")
   if(o.name==="Slipstream"){upgrade(6);part("draft-chassis");part("ram-air")}
   if(o.name==="Corner Draft"){part("draft-chassis");part("ram-air")}
   if(o.name==="Slingshot")part("ram-air")
   if(o.name==="Cover inside")part("rival-suspension")
-  if(o.grip>state.grip+1&&["Hold line","Cool tires"].includes(o.name)){
+  if(o.grip>state.grip+1&&["Hold line","Charge Up","Cool tires"].includes(o.name)){
     upgrade(9)
-    if(o.name==="Hold line")part("recovery")
+    if(o.name!=="Cool tires")part("recovery")
   }
   if(o.grip>4&&state.grip<5)part("slicks")
   if(state.charge<hybridCapacity(state)&&!["Discharge","Empty the Tank"].includes(o.name)){
@@ -5530,11 +5935,11 @@ function riskText(o){
   const reason=margin>0?margin+" grip spare":margin===0?"At grip limit":"Over grip limit"
   return o.risk.startsWith("Extreme")?o.risk:reason+" · "+o.risk
 }
-function exitIndicator(speed,baseline){
+function exitIndicator(speed,baseline,baseName){
   if(!Number.isFinite(speed)||!Number.isFinite(baseline))return ""
   const delta=speed-baseline
   const change=delta>0?"+"+delta:delta<0?"−"+Math.abs(delta):"0"
-  const comparison=delta===0?"Same exit speed as Hold line":Math.abs(delta)+" km/h "+(delta>0?"faster":"slower")+" than Hold line"
+  const comparison=delta===0?"Same exit speed as "+baseName:Math.abs(delta)+" km/h "+(delta>0?"faster":"slower")+" than "+baseName
   return `<span class="decision-exit">
     <span class="exit-speed" role="img" aria-label="Estimated exit speed: ${speed} km/h" data-effect="exit">
     <svg aria-hidden="true" viewBox="0 0 34 22">
@@ -5548,7 +5953,7 @@ function exitIndicator(speed,baseline){
     <strong class="${delta>0?"gain":delta<0?"loss":"even"}" role="img" aria-label="${comparison}" data-effect="exitDelta">${change}</strong>
   </span>`
 }
-function decisionIndicators(o,speeds=[],exit,baseline){
+function decisionIndicators(o,speeds=[],exit,baseline,baseName){
   const hasSpeed=Number.isFinite(o.speed)
   // Space distinct speeds evenly so even a small difference reads at icon size.
   const angle=hasSpeed&&speeds.length>1?-158+136*speeds.indexOf(o.speed)/(speeds.length-1):-90
@@ -5569,7 +5974,7 @@ function decisionIndicators(o,speeds=[],exit,baseline){
       <path d="M16 17 32 19 16 21Z" fill="#ff613b" transform="rotate(${angle} 18 19)"/>
       <circle cx="18" cy="19" r="3" fill="#fff2cd" stroke="#241921"/>
     </svg><span aria-hidden="true"><small class="entry-label">Entry</small>${o.speed}<sub>km/h</sub></span></span>`:""}
-    ${exitIndicator(exit,baseline)}
+    ${exitIndicator(exit,baseline,baseName)}
     <span class="decision-status">
       <span class="after">${Number.isFinite(o.grip)?gripChange(o.grip):""}</span>
       ${chargeEffect(o)}
@@ -5587,7 +5992,7 @@ function decisionEffect(o,exit){
     &&!(Number.isFinite(exit)&&/^(Fast exit|Small exit boost|Exit \+[\d.]+|Tow through exit|Convert tow to acceleration)$/.test(s)))
   return [text,distancesInText(effects.join(" · ").replace("Spend grip and charge","Spend charge"))].filter(Boolean).join(" · ")
 }
-function renderDecisionCard(o,i,speeds,exits){
+function renderDecisionCard(o,i,speeds,exits,baseName){
   const effect=decisionEffect(o,exits[i])
   const kind=isWorkshopUpgrade(o.system)?"workshop-special":o.scenario?"scenario":o.component?"component":o.system?"system":""
   return `<button class="pick ${kind}">
@@ -5598,7 +6003,7 @@ function renderDecisionCard(o,i,speeds,exits){
       ${decisionBadge(o,i)}
       <small class="decision-effect">${effect}</small>
     </span>
-    ${decisionIndicators(o,speeds,exits[i],exits[0])}
+    ${decisionIndicators(o,speeds,exits[i],exits[0],baseName)}
   </button>`
 }
 function decisionConditions(straight,turn){
@@ -5644,7 +6049,7 @@ const tutorialKey="apex.tutorial.v1"
 const introSteps=[
   ["You call the shots","The car drives itself. When a tactical choice appears, time freezes. Click or tap a card, or press its number or letter, to make the call and resume racing."],
   ["Read the race","The top bar shows position, time and lap. Watch the corner warning. The grip dial shows how much you have left for risky maneuvers; select it for the grip guide."],
-  ["Make the trade-off","Each card shows what it does, how much grip you gain or spend, and its risk. Use traffic, surface and grip to judge when speed is worth the risk. In Elimination, finish ahead of at least one rival to advance."]
+  ["Make the trade-off","Each card shows what it does, how much grip you gain or spend, and its risk. Use traffic, surface and grip to judge when speed is worth the risk. In a new Elimination season, the bottom two drop out after each race."]
 ]
 const situationTips={
   "straight:clear":["Clear straight","No rival is close enough to chase or defend. Use the straight to build speed, or save grip for the next corner. Pushing harder with low grip can cost traction."],
@@ -6065,7 +6470,8 @@ function readRaceSave(elim){
     const data=JSON.parse(localStorage.getItem(raceKey(elim)))
     if(data?.log?.id&&tracks[data.state?.track]&&data.state.cars?.length&&
       !!data.season===elim&&["grid","race","decision"].includes(data.mode)&&
-      (!elim||(checkpoint&&checkpoint.seed===data.season.seed&&checkpoint.round===data.season.round)))return data
+      (!elim||(checkpoint&&checkpoint.seed===data.season.seed&&checkpoint.round===data.season.round&&
+        checkpoint.calendarVersion===data.season.calendarVersion)))return data
   }catch{}
   return null
 }
@@ -6123,6 +6529,7 @@ function restoreRace(data){
   $("seed").value=data.seed
   attempts=[currentLog,...attempts.filter(a=>a.id!==currentLog.id)]
   prepareRaceView()
+  if(mode==="race")checkFinishCamera()
   if(mode==="grid")advanceRaceGrid(0)
   else if(lightsOutTime>0){startLamps.hidden=false;lampStage(0,"Lights out")}
   if(mode==="decision")showDecision()
@@ -6149,8 +6556,10 @@ function resumeElimination(){
 }
 try{
   const c=JSON.parse(localStorage.getItem(saveKey))
-  if(c?.elimination&&(c.calendarVersion===undefined||c.calendarVersion===calendarVersion)&&Number.isInteger(c.round)&&c.round>=0&&c.round<calendar.length&&
-    c.build.length===c.round&&c.garages.length===11-c.round&&c.history.length===c.round&&
+  const rules=c?.elimination?eliminationRules(c.calendarVersion):null
+  if(rules&&Number.isInteger(c.round)&&c.round>=0&&c.round<rules.venues.length&&
+    c.build.length===c.round&&c.garages.length===roster.length-rules.cut*c.round&&
+    c.ids.length===c.garages.length&&c.history.length===c.round&&
     c.ids.every(id=>Number.isInteger(id)&&roster[id])){
     c.careerBuild=c.careerBuild&&!legacyKit(c.starterPart)?normalizeGarageBuild(c.careerBuild):null
     checkpoint=c
@@ -6171,6 +6580,8 @@ $("track").innerHTML=tracks.map((t,i)=>`<option value="${i}">${t.name}</option>`
 $("track").onchange=previewTrack
 previewTrack()
 function home(){
+  finishCamera=null
+  document.querySelector("main").classList.remove("finish-camera")
   season=null
   resumeLabel()
   refreshGarage()
@@ -6187,6 +6598,32 @@ function home(){
   $("toast").textContent=""
   playUiStreak("home")
 }
+function draftRunTactic(panel,offers,saved){
+  panel.classList.remove("shop")
+  panel.innerHTML=`<div class="decision-head">
+    <div><div class="decision-kicker">/// ELIMINATION · ROUND ${season.round+1}</div>
+    <h2>Choose a run tactic</h2></div>
+    <button id="leave">${saved?"Save & exit":"Exit · session only"}</button>
+    <p id="lesson">Your pick replaces the third decision card when its conditions apply for the rest of this run.</p>
+  </div>
+  <div id="choices" class="tactic-draft">${offers.map((t,i)=>`
+    <button class="pick" data-tactic="${t.id}">
+      <kbd>${i+1}</kbd>
+      <span class="decision-main">
+        <span class="decision-name">${t.name}</span>
+        <span class="decision-origin">${t.trigger}</span>
+        <small>${distancesInText(t.detail)}</small>
+      </span>
+    </button>`).join("")}</div>`
+  $("leave").onclick=()=>{$("grip").hidden=false;home()}
+  panel.querySelectorAll("[data-tactic]").forEach((button,i)=>{
+    button.onclick=()=>{
+      season=selectRunTactic(season,offers[i].id)
+      audio?.card(offers[i].name)
+      garage()
+    }
+  })
+}
 function garage(){
   mode="garage"
   playUiStreak("pit")
@@ -6198,26 +6635,23 @@ function garage(){
   $("toast").textContent=""
   const panel=$("panel")
   panel.hidden=false
+  const saved=saveRun(season)
+  const tacticOffers=midseasonTactics(season)
+  if(tacticOffers.length)return draftRunTactic(panel,tacticOffers,saved)
   panel.classList.add("shop")
   const picks=seasonOffers(season)
-  const tacticOffers=midseasonTactics(season)
-  let pendingTactic=null
-  const saved=saveRun(season)
   const rivals=prepareRound(season)
   const cards=rivals.map(({build,identity})=>{
       const tier=season.ladder?eliminationPace(identity,season.round).tier:null
       return `<span style="--team:${liveries[identity]}" title="Latest upgrade: ${parts[build.at(-1)][0]}">${roster[identity].name}${tier?` <small class="pace-tier">${tier}</small>`:""}</span>`
   }).join("")
   panel.innerHTML=`<div class="upgrade-head">
-      <div><div class="decision-kicker">/// ELIMINATION · ROUND ${season.round+1} / 10 <span>· SEED ${season.seed}</span></div>
+      <div><div class="decision-kicker">/// ELIMINATION · ROUND ${season.round+1} / ${eliminationRules(season.calendarVersion).venues.length} <span>· SEED ${season.seed}</span></div>
       <h2>${venue().name} <span>${venue().note}</span></h2></div>
       <div class="upgrade-speed">Top speed <b>${topSpeed(seasonParts(season),season.careerBuild)}</b> km/h</div>
     </div>
-    <div class="upgrade-brief"><strong>${rivals.length+1} cars · Finish P${rivals.length} or better</strong> Last place ends your run</div>
+    <div class="upgrade-brief"><strong>${rivals.length+1} cars · Finish P${rivals.length+1-eliminationRules(season.calendarVersion).cut} or better</strong> Bottom ${eliminationRules(season.calendarVersion).cut} eliminated</div>
     <p class="equipped">Car: ${runLoadout(season)}</p>
-    ${tacticOffers.length?`<p class="draft">Choose one extra tactic for this run, or skip it.</p><div class="tactic-draft">
-      ${tacticOffers.map(t=>`<button type="button" data-tactic="${t.id}" aria-pressed="false" title="${distancesInText(t.detail)}">${t.name}</button>`).join("")}
-      <button type="button" data-tactic="" aria-pressed="true">Skip</button></div><p class="draft" id="draftDetails" aria-live="polite">The tactic expires at the end of the run.</p>`:""}
     <h3>Choose an upgrade</h3>
     <div class="parts">${picks.map(upgradeCard).join("")}</div>
     <details class="rival-list" ${referenceDesktop.matches?"open":""}>
@@ -6226,15 +6660,7 @@ function garage(){
     </details>
     <footer><button id="leave">${saved?"Save & exit":"Exit · session only"}</button><span>${season.build.length?"Installed · "+season.build.map(i=>parts[i][0]).join(" / "):"Choose to start racing. Parts carry over between rounds."}</span></footer>`
   $("leave").onclick=()=>{$("grip").hidden=false;home()}
-  panel.querySelectorAll(".tactic-draft button").forEach(b=>b.onclick=()=>{
-    pendingTactic=b.dataset.tactic||null
-    panel.querySelectorAll(".tactic-draft button").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===b)))
-    $("draftDetails").textContent=distancesInText(tacticOffers.find(t=>t.id===pendingTactic)?.detail??"The tactic expires at the end of the run.")
-  })
   panel.querySelectorAll(".parts button").forEach((b,i)=>b.onclick=()=>{
-    season=selectRunTactic(season,pendingTactic)
-    // Keep an earned tactic in the pre-race checkpoint, even if the player reloads mid-race.
-    if(pendingTactic)saveRun(season)
     season.build.push(picks[i])
     panel.classList.remove("shop")
     $("grip").hidden=false
@@ -6249,7 +6675,8 @@ function startSeason(){
   if(!checkpoint)return createSeason()
   const prompt=$("replaceRun")
   $("replaceMode").textContent="Elimination"
-  $("replaceInfo").textContent="Your current run is on round "+(checkpoint.round+1)+" of 10. Starting over will erase that run. Your collection and unlocked parts will stay."
+  const rounds=eliminationRules(checkpoint.calendarVersion).venues.length
+  $("replaceInfo").textContent="Your current run is on round "+(checkpoint.round+1)+" of "+rounds+". Starting over will erase that run. Your collection and unlocked parts will stay."
   prompt.returnValue="cancel"
   prompt.onclose=()=>{
     if(prompt.returnValue==="replace")createSeason()
@@ -6267,17 +6694,19 @@ function createSeason(){
 $("eliminate").onclick=()=>openLoadout()
 function eliminationResult(panel,order){
   const round=season.round+1
-  const place=rank(state)
-  const lost=state.out||place===state.cars.length
-  const done=lost||round===calendar.length
+  const {venues,cut}=eliminationRules(season.calendarVersion)
+  const place=order.indexOf(0)+1
+  const cutoff=order.length-cut
+  const lost=state.out||place>cutoff
+  const done=lost||round===venues.length
   const who=id=>id===0?"You":roster[state.rivals[id-1].identity].name
   const title=lost?"Eliminated":done?place===1?"Elimination champion":"Final survived":"Through to round "+(round+1)
   if(!lost)season=completeRound(season,state)
   saveRun(done?null:season)
-  panel.innerHTML=`ELIMINATION · ROUND ${round} / 10 · SEED ${season.seed}
+  panel.innerHTML=`ELIMINATION · ROUND ${round} / ${venues.length} · SEED ${season.seed}
     <h2>${title}</h2>
-    <p>${state.out?"Crash · Run over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+who(order.at(-1))}</p>
-    <div class="field">${order.map((id,i)=>`<span class="${i===order.length-1?"warn":id===0?"medium":""}">${i+1}. ${who(id)}</span>`).join("")}</div>
+    <p>${state.out?"Crash · Run over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+order.slice(cutoff).map(who).join(", ")}</p>
+    <div class="field">${order.map((id,i)=>`<span class="${i>=cutoff?"warn":id===0?"medium":""}">${i+1}. ${who(id)}</span>`).join("")}</div>
     <button class="primary">${done?"Main menu":"Next upgrade ▶"}</button>`
   panel.querySelector("button").onclick=()=>done?home():garage()
   panel.hidden=false
@@ -6298,6 +6727,8 @@ function begin(){
   if(!tutorial.intro)openIntroTutorial()
 }
 function prepareRaceView(){
+  finishCamera=null
+  document.querySelector("main").classList.remove("finish-camera")
   crashMs=roadFlow=0
   confirmedPlace=observedPlace=rank(state)
   rivalPasses.reset(state.cars)
@@ -6367,6 +6798,20 @@ function raceTime(tick){
 function currentLap(position){
   return Math.min(laps,1+Math.floor(position/(scale*venue().lapLength)))
 }
+function renderRoadForecast(){
+  const {sections,marker,toFinish,afterExit}=roadForecast(state)
+  const total=sections.reduce((sum,section)=>sum+section.length,0)
+  const distance=distanceMeters(afterExit?marker-sections[0].length:marker)
+  const label=(toFinish?"Finish":"Decision")+(afterExit?" "+distance+" after exit":" in "+distance)
+  const names=sections.map(section=>`<span><b>${distanceMeters(section.length)}</b> ${section.label}</span>`)
+  return `<div class="road-forecast">
+    <div class="road-labels">${names.join('<i aria-hidden="true">›</i>')}<strong>${label}</strong></div>
+    <div class="road-strip" aria-hidden="true">
+      ${sections.map(section=>`<span class="${section.kind}" style="flex:${section.length}"></span>`).join("")}
+      <i class="${toFinish?"flag":""}" style="left:${marker/total*100}%"></i>
+    </div>
+  </div>`
+}
 function showDecision(){
   const panel=$("panel")
   const {straight,context,gap}=situation(state)
@@ -6381,12 +6826,13 @@ function showDecision(){
     context==="chase"?"Chasing":"Defending"
   const title=straight?venue().straights[state.straights%4]:t.name
   const conditions=decisionConditions(straight,t)
-  if(exits.length)conditions.push("Est. exit ± vs Hold line")
+  if(exits.length)conditions.push("Est. exit ± vs "+choices[0].name)
   panel.innerHTML=`<div class="decision-head">
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
     <span class="decision-traffic">${traffic}</span>
     ${conditions.length?`<p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>`:""}
-    </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds,exits)).join("")}</div>`
+    ${renderRoadForecast()}
+    </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds,exits,choices[0].name)).join("")}</div>`
   panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
   panel.hidden=false
   maybeShowSituationTip(straight,context,gap,choices)
@@ -6414,13 +6860,15 @@ function tick(){
     showCharge()
     if(readRaceSave(!!season)?.log.id===currentLog?.id)clearRaceSave(!!season)
     $("pauseButton").hidden=true
-    const place=rank(state), cut=!!season&&place===state.cars.length
-    const cue=state.out||cut?"out":place===1&&(!season||season.round===calendar.length-1)?"win":"finish"
+    const rules=season&&eliminationRules(season.calendarVersion)
+    const order=rules&&!state.out?finishOrder(state):[]
+    const place=order.length?order.indexOf(0)+1:rank(state)
+    const cut=rules&&place>state.cars.length-rules.cut
+    const cue=state.out||cut?"out":place===1&&(!rules||season.round===rules.venues.length-1)?"win":"finish"
     panel.dataset.result=cue
     syncAudio()
     audio?.feedback(cue)
     resetRacePulseOnFinish()
-    const order=season&&!state.out?finishOrder(state):[]
     const awards=season?awardParts(order):[]
     if(!state.out)awards.push(...saveEncounters(state.encounters))
     if(season)eliminationResult(panel,order)
@@ -6485,6 +6933,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("pauseButton").hidden){e.preventDefault();$("pauseButton").click();return}
   const target=e.target
   if(target instanceof HTMLElement&&target.closest("input,select,textarea,[contenteditable=true]"))return
+  if(mode==="garage"&&/^[123]$/.test(e.key))$("panel").querySelectorAll("[data-tactic]")[Number(e.key)-1]?.click()
   if(mode==="decision"&&/^[0-9qw]$/i.test(e.key))select("1234567890QW".indexOf(e.key.toUpperCase()))
   if(e.key==="Enter"&&target instanceof HTMLElement&&target.closest("button,summary,a"))return
   if(e.key==="Escape"&&mode==="intro"&&referenceDesktop.matches){initAudio();audio?.feedback("back");desktopQuit()}
@@ -6541,6 +6990,11 @@ function radioUpdate(p){
     lastRadio=messages
   }
 }
+function checkFinishCamera(){
+  if(finishCamera)return
+  finishCamera=finishCameraPlan(state)
+  if(finishCamera)document.querySelector("main").classList.add("finish-camera")
+}
 function frame(now){
   const dt=Math.min(100,now-last)
   last=now
@@ -6553,7 +7007,26 @@ function frame(now){
       if(lightsOutTime===0)startLamps.hidden=true
     }
     elapsed+=dt
-    if(elapsed>=100){elapsed-=100;tick()}
+    if(elapsed>=100){
+      elapsed-=100
+      tick()
+      if(mode==="race")checkFinishCamera()
+      if(finishCamera&&mode==="end"){
+        finishTime=1000+elapsed
+        mode="finish"
+      }
+    }
+  }else if(mode==="finish"&&!document.hidden){
+    finishTime+=dt
+    if(finishTime>=finishCamera.end){
+      mode="end"
+      document.querySelector("main").classList.remove("finish-camera")
+    }
+  }
+  if(finishCamera&&(mode==="race"||mode==="finish")){
+    if(mode==="race")finishTime=1000+(state.cars[0].tick-finishCamera.finishTick)*100+elapsed
+    drawFinishCamera(finishCamera,finishTime)
+    return requestAnimationFrame(frame)
   }
   const p=state.cars[0], running=mode==="race"
   if(!tutorialDialog.open)visual+=dt*(mode==="decision"?.00012:.001)
@@ -6583,7 +7056,7 @@ function frame(now){
   draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100,cockpit)
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
-    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/10<br>"+state.build.filter(id=>partClass(id)===2).map(id=>{
+    if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/"+eliminationRules(season.calendarVersion).venues.length+"<br>"+state.build.filter(id=>partClass(id)===2).map(id=>{
       const used=id===12?state.aeroLap===currentLap(p.position)-1:state.used.includes(id)
       return (isWorkshopUpgrade(id)?'<span title="'+parts[id][1]+'">'+parts[id][0]+'</span>':parts[id][0])+(used?" · USED":id===12?" · 1×/lap":" · 1×")
     }).join("<br>")
@@ -6601,9 +7074,10 @@ function frame(now){
     const gap=cockpit.nearest
     const place=cockpit.place
     const gapLabel=Number.isFinite(gap)?distanceMeters(gap/scale):null
-    const danger=season?.elimination&&place===state.cars.length&&mode!=="end"
+    const passesNeeded=season?place-state.cars.length+eliminationRules(season.calendarVersion).cut:0
+    const danger=passesNeeded>0&&mode!=="end"
     const raceStatus=danger
-      ? "<b class=warn>LAST · PASS ONE CAR</b>"+(gapLabel===null?"":gap===0?" · ALONGSIDE":" · "+gapLabel+" TO NEXT")
+      ? "<b class=warn>CUT ZONE · PASS "+(passesNeeded===1?"ONE CAR":"TWO CARS")+"</b>"
       : mode==="end"?"RESULT":gapLabel===null?"LEADING":gap===0?"ALONGSIDE":gapLabel+(gap>0?" AHEAD":" BEHIND")
     $("hud").innerHTML=`<span>P${place} / ${state.cars.length} · ${raceTime(p.tick)}</span><span>${raceStatus}</span><span>${Math.floor(100*p.position/race.finish)}% · LAP ${currentLap(p.position)}/${laps}</span>`
     radioUpdate(p)
