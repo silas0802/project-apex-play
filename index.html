@@ -5138,9 +5138,6 @@ const effectArt={
     <path d="M13 16 19 6l-3 11Z" fill="#fff1d2"/>
     <rect x="18" y="11" width="13" height="12" rx="2" fill="#167065"/>
     <path stroke="#fff1d2" stroke-width="2" d="M21 15h7m-7 4h7"/>`,
-  pace:`<path d="M5 4h15l-4 18H1Z" fill="#30212a"/>
-    <path d="M7 8h9M6 13h9M5 18h9" stroke="#ffbf6a" stroke-width="2"/>
-    <path d="M25 21V5m-5 5 5-6 5 6" fill="none" stroke="#087464" stroke-width="3"/>`,
   lift:`<path d="M2 5h16l-3 16H0Z" fill="#30212a"/>
     <path d="M5 9h9M4 13h9M3 17h9" stroke="#ffbf6a" stroke-width="2"/>
     <path d="M25 3v16m-5-5 5 6 5-6" fill="none" stroke="#b6291b" stroke-width="3"/>`,
@@ -5165,7 +5162,6 @@ const effectGuide={
   draft:["Draft","Following a rival reduces air resistance. You can use that tow to accelerate faster."],
   pull:["Pull","Extra pull makes you accelerate faster. A higher number gives a stronger boost until you reach your speed limit."],
   hold:["Hold speed","Your car keeps its current speed for the time shown instead of accelerating."],
-  pace:["Normal acceleration","Your car builds speed at its usual rate, with no extra boost from this choice."],
   lift:["Lift","Your driver eases off the throttle. The car slows down for the time shown."],
   limit:["Speed limit","This raises your top speed by the amount shown. You still need enough road to reach it."],
   duration:["Duration","This is how long the effect lasts in seconds. The countdown stops while you choose a tactic."]
@@ -5302,7 +5298,6 @@ function driveEffects(o){
       icons.push(effectReadout("pull",amount,"Pull "+amount))
     }
     else if(o.boost<0)icons.push(effectReadout("lift","Lift "+o.boost))
-    else icons.push(effectReadout("pace","Normal accel.","Normal acceleration"))
     if(o.ticks)icons.push(`<span class="effect-duration" data-effect="duration">${o.ticks/10} s</span>`)
     if(o.overRev)icons.push(effectReadout("limit","+"+o.overRev+" km/h","Speed limit +"+o.overRev+" km/h"))
   }
