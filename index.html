@@ -723,6 +723,8 @@ body{
 }
 html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca}
 #scene{display:block}
+#instruments{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;font:normal 16px Pit,sans-serif}
+body:has(#intro:not([hidden])) #instruments{display:none}
 #portraitRaceDeck{display:none}
 
 @media (orientation:landscape) and (max-height:509px) and (min-width:671px) and (max-width:1100px){
@@ -1248,6 +1250,14 @@ body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
 </style>
 <main>
 <canvas id="scene" width="640" height="360"></canvas>
+<svg id="instruments" viewBox="0 0 640 360" preserveAspectRatio="none" aria-label="Cockpit" text-anchor="middle">
+  <g id="dial">
+    <text id="carPlace" x="257" y="292" font-size="21" fill="#ffdfb3"></text>
+    <text id="carSpeed" x="316" y="299" font-size="36" fill="#fff5da"></text>
+    <text x="380" y="282" font-size="14" fill="#fff5da">KM/H</text>
+    <text id="carLimit" x="380" y="300" font-size="16" fill="#ffbd89"></text>
+  </g>
+</svg>
 <header id="raceHeader"><div>/// PROJECT <em>APEX</em></div><button id="pauseButton" hidden aria-label="Pause and open race menu" aria-haspopup="dialog">
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
 </button></header>
@@ -2151,6 +2161,8 @@ function spinRecoveryTicks(d       ){
 function standardOptions(s       , id=0) {
   const {turns,limit,race}=tracks[s.track]
   const {straight,context} = situation(s,id)
+  const varied=id===0&&!s.legacySpecials
+  const lap=Math.floor(s.straights/4)
   if (straight) {
     const canCool = s.grip < gripLimit(s) && s.next < turns.length
     const draft=s.careerBuild?.chassis
@@ -2163,11 +2175,16 @@ function standardOptions(s       , id=0) {
         ? {name:"Cool tires", detail:"Lift for 1.2 s", boost:-2, ticks:12, failure:0}
         : {name:"Build speed", detail:"Extra pull · 1.2 s", boost:2, ticks:12, failure:.08}
     }[context]
+    const room=(turns[s.next]?.start??race.finish/scale)-turns[s.straights] .start-340
+    const push=varied&&room>=1600
+      ? {name:"Long Pull",detail:"Sustained pull · 2.2 s",boost:2.5,ticks:22}
+      : varied&&lap===1
+      ? {name:"Snap Launch",detail:"Hard launch · 1.1 s",boost:5,ticks:11}
+      : {name:"Overdrive",detail:"Maximum pull · 1.8 s",boost:4,ticks:18}
     return [
       {name:"Keep pace", detail:"Normal acceleration", boost:0, ticks:0, failure:0, grip:s.grip},
       {...special, grip:context==="clear" && canCool ? Math.min(gripLimit(s),s.grip+(s.build.includes(9)?2:1)) : s.grip},
-      {name:"Overdrive", detail:"Maximum pull · 1.8 s", boost:4, ticks:18,
-        failure:s.grip>1?.25:.55, grip:Math.max(0,s.grip-1)}
+      {...push,failure:s.grip>1?.25:.55, grip:Math.max(0,s.grip-1)}
     ].map(o=>({...o, risk:o.failure===0?"Safe":o.failure<.1?"Low risk":o.failure<.5?"Medium risk":"High risk"}))
   }
   const turn=turns[s.next]
@@ -2193,10 +2210,14 @@ function standardOptions(s       , id=0) {
   const push=Math.min(turn.sharpness,available<=0?3:Math.max(2,available))
   const attack=available<=0?"Last gamble":context==="chase"?"Dive inside":context==="defend"?"Push exit":
     turn.road?"Attack apex":"Full send"
+  // On later laps trade some entry speed for a stronger launch out of the bend.
+  const exitLine=varied&&available>=3&&push>=3&&(lap===1||lap===2&&context==="chase")
   return [
     line("Hold line",0,0,Math.min(gripLimit(s),s.grip+holdRecovery(s))),
     balanced,
-    line(attack,push,context==="defend"?2:0,Math.max(0,s.grip-1))
+    exitLine?line(context==="chase"?"Cut Inside":context==="defend"?"Block Exit":"Square Off",
+      push-1,context==="defend"?5:4,Math.max(0,s.grip-2)):
+      line(attack,push,context==="defend"?2:0,Math.max(0,s.grip-1))
   ]
 }
 function holdRecovery(s       ){
@@ -2342,6 +2363,26 @@ function tuneSpecial(s      ,card       )       {
   return {...card,specialRisk:floor,risk:!protectedEntry&&ordinary.failure>=floor?ordinary.label:tier(floor)}
 }
 
+// Spend the reserve after entry. Actual speed still matters if braking falls short.
+function spendReserve(s      ,card       )       {
+  const grip=Math.min(card.grip,s.grip-("speed" in card?2:1))
+  if(!("speed" in card)){
+    if(card.failure<.25)return card
+    const failure=card.failure>=.55?.25:.08
+    return {...card,grip,failure,specialRisk:failure,risk:failure===.25?"Medium risk":"Low risk"}
+  }
+  const turn=tracks[s.track] .turns[s.next]
+  const entry=s.grip+(card.entryBonus??0)+cornerGripOffset(s,turn)
+  const ordinary=card.system===12?0:riskAt(s.next,card.speed,entry,s.track).failure
+  const chance=Math.max(ordinary,card.specialRisk??0)
+  if(chance<.25||chance>.55)return card
+  const bonus=ordinary>=.25?1:0
+  const floor=(card.specialRisk??0)>=.25?.08:card.specialRisk
+  const risk=riskAt(s.next,card.speed,entry+bonus,s.track)
+  return {...card,grip,entryBonus:(card.entryBonus??0)+bonus,specialRisk:floor,
+    risk:risk.failure>=(floor??0)?risk.label:"Low risk"}
+}
+
 function options(s      ,id=0)         {
   const {turns,limit,race}=tracks[s.track]
   const list         =standardOptions(s,id)
@@ -2408,6 +2449,7 @@ function options(s      ,id=0)         {
     const card=list[i]
     if(card.scenario||card.component||card.system!==undefined||card.name==="Wet Exit")
       list[i]=tuneSpecial(s,card)
+    if(i>=2&&s.grip>=4)list[i]=spendReserve(s,list[i] )
   }
   return list
 }
@@ -3574,6 +3616,9 @@ const drivingPaths={
   "Attack apex":[0,-70,64,178,-68,0],
   "Carry speed":[0,-92,-55,108,-94,0],
   "Push exit":[0,94,153,76,-150,0],
+  "Cut Inside":[0,88,148,-95,-150,0],
+  "Square Off":[0,-142,-155,130,70,0],
+  "Block Exit":[0,120,140,80,54,0],
   "Full send":[0,-132,50,180,-155,0],
   "Last gamble":[0,-36,182,214,-128,0],
   "Hold line":[0,0,0,28,0,0]
@@ -3672,6 +3717,8 @@ function maneuver(s,pos,progress,side){
   if(name==="Slipstream")lane=side*122*pulse(16)
   if(name==="Cool tires")lane=48*pulse(12)*Math.sin(age*Math.PI/6)
   if(name==="Lost traction")lane=55*pulse(10)*Math.sin(age*1.6)
+  if(name==="Long Pull")power=.65*pulse(22)
+  if(name==="Snap Launch")power=pulse(11)**.5
   if(name==="Overdrive")power=pulse(18)**.55
   if(name==="Electric boost")power=pulse(16)**.6
   if(name==="Sprint cell")power=pulse(20)**.5
@@ -3999,10 +4046,18 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
   box(222,253,196,54,"#a63827")
   box(224,255,192,50,"#160f0c")
   for(let i=0;i<20;i++)box(231+9*i,261,7,5,i<car.speed*20/s.maxSpeed?(i<15?"#ffdfb3":"#ff625e"):"#584333")
-  label(preview||s.out?"000":String(car.speed).padStart(3,"0"),320,293,28,"#fbf2cc")
-  label("KM/H",378,286,10)
-  label("MAX "+s.maxSpeed,378,298,8,"#ffbd89")
-  label("P"+(snapshot?.place??rank(s)),260,290,16,"#ffdfb3")
+  // Keep the pixel-art housing, but rasterize its type at display resolution.
+  const matrix=ctx.getTransform()
+  const dial=$("dial")
+  const transform=`matrix(${matrix.a} 0 0 ${matrix.d} ${matrix.e} ${matrix.f})`
+  if(dial.getAttribute("transform")!==transform)dial.setAttribute("transform",transform)
+  function readout(id,value){
+    const node=$(id)
+    if(node.textContent!==value)node.textContent=value
+  }
+  readout("carSpeed",preview||s.out?"000":String(car.speed).padStart(3,"0"))
+  readout("carLimit","MAX "+s.maxSpeed)
+  readout("carPlace","P"+(snapshot?.place??rank(s)))
   ctx.restore()
   ctx.beginPath()
   ctx.arc(320,370,135,Math.PI,Math.PI*2)
@@ -4112,6 +4167,8 @@ function rivalPassTracker(unitsPerField){
 // All sounds route through the same mute control, including effect tails.
 // Each card selects a specific cue; sound never participates in simulation.
 const cardCues={
+  "Cut Inside":"cutInside","Block Exit":"blockExit","Square Off":"squareOff",
+  "Long Pull":"longPull","Snap Launch":"snapLaunch",
   "Hold line":"hold","Late apex":"apex","Cover inside":"cover","Late brake":"brake",
   "Wet line":"wet","Carry speed":"carry","Last gamble":"gamble","Dive inside":"dive",
   "Push exit":"push","Attack apex":"attack","Full send":"send",
@@ -4123,6 +4180,11 @@ const cardCues={
 }
 // Voice, start/end Hz, level, seconds, delay. Filtered noise adds mechanical texture.
 const cuePatterns={
+  cutInside:[["triangle",410,176,.12,.1],["triangle",176,570,.13,.17,.09]],
+  blockExit:[["noise",960,390,.15,.13],["square",98,164,.07,.14,.08]],
+  squareOff:[["sine",330,220,.15,.1],["triangle",220,440,.12,.16,.1]],
+  longPull:[["sawtooth",92,390,.11,.4],["sine",184,780,.09,.36,.04]],
+  snapLaunch:[["noise",920,2900,.16,.08],["sawtooth",140,525,.13,.15]],
   "workshop-install":[["noise",2450,720,.11,.08],["triangle",392,540,.095,.13,.04],["sine",784,930,.08,.14,.12]],
   "workshop-boost":[["triangle",185,740,.14,.25],["noise",830,2450,.085,.18,.04]],
   "workshop-recovery":[["noise",1360,620,.095,.16],["sine",390,650,.11,.16,.04],["sine",790,790,.07,.12,.105]],
@@ -4804,7 +4866,12 @@ const standardDecisionReference={
   "Break tow":"A short acceleration burst to respond to a rival behind. Faster than keeping pace if the move works.",
   "Cool tires":"Lift off briefly to recover grip. Useful on a clear straight when you need traction for later bends.",
   "Build speed":"Add pull on a clear straight without spending grip. The boost can fail.",
-  "Overdrive":"Push for maximum straight-line acceleration at the expense of grip and a higher failure risk.",
+  "Overdrive":"Spend one grip for a strong 1.8 second boost. At four or more grip, traction loss falls from 25% to 8%.",
+  "Long Pull":"Spend one grip for a gentler 2.2 second push on a long straight.",
+  "Snap Launch":"Spend one grip for a hard 1.1 second burst when there is less room to accelerate.",
+  "Cut Inside":"Follow the rival into the bend, then spend two grip to accelerate past on exit.",
+  "Block Exit":"Take a tighter entry and spend two grip on a strong defensive exit.",
+  "Square Off":"Turn in a little slower on clear track and spend two grip to launch down the next straight.",
   "Hold line":"Use baseline safe corner entry and restore grip. A good way to prepare for the next turn, but you give up faster entry.",
   "Late apex":"Take the safe entry and keep a little acceleration for the exit. Offered when effective grip is low.",
   "Cover inside":"Protect the inside when defending into a corner, trading some grip in Elimination for a faster exit.",
@@ -5154,7 +5221,7 @@ const effectGuide={
   entry:["Entry speed","Your driver aims to enter the corner at this speed. A faster entry needs more grip."],
   exit:["Exit speed","This estimates how fast your car will be moving as you leave the corner."],
   exitDelta:["Exit difference","This compares your predicted exit speed with Hold line. A plus means faster, a minus means slower, and zero means the same speed."],
-  grip:["Grip","Grip helps you corner without sliding. Green arrows show how much you recover and red arrows show how much you spend."],
+  grip:["Grip","At 4 or more grip, hard attacks are less likely to fail. Some spend two grip. Green arrows show how much you recover and red arrows show how much you spend."],
   risk:["Risk","More filled bars mean a greater chance of losing traction or spinning. A DNF ends your race."],
   safe:["Safe","This move carries no risk of a spin or traction loss."],
   spin:["Controlled spin","Your car spins deliberately, then recovers without retiring from the race."],
@@ -6406,6 +6473,11 @@ const calls={
   "Carry speed":"Carry speed through here.",
   "Dive inside":"I'm going up the inside.",
   "Push exit":"Push hard on the exit.",
+  "Cut Inside":"Cut back and pass on exit.",
+  "Block Exit":"Cover the exit.",
+  "Square Off":"Straighten up early and launch.",
+  "Long Pull":"Keep pulling down the straight.",
+  "Snap Launch":"Short, sharp burst.",
   "Full send":"I'm going flat out.",
   "Attack apex":"Attack the apex.",
   "Keep pace":"Stay on this pace.",
