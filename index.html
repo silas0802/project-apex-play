@@ -1792,67 +1792,67 @@ function workshopCard(id       ,context                ){
 const laps = 3
 
 const circuit = [
-  { name: "Sunset Point", start: 850, sharpness: 3, road: 0, direction: 1 },
-  { name: "Salt Flats", start: 2050, sharpness: 5, road: -1, direction: -1 },
-  { name: "Canyon Cut", start: 3400, sharpness: 8, road: 0, direction: 1 },
-  { name: "Last Light", start: 4550, sharpness: 6, road: -1, direction: -1 }
+  { name: "Sunset Point", start:850,length:270,sharpness: 3, road: 0, direction: 1 },
+  { name: "Salt Flats", start:2050,length:360,sharpness: 5, road: -1, direction: -1 },
+  { name: "Canyon Cut", start:3735,length:300,sharpness: 8, road: 0, direction: 1 },
+  { name: "Last Light", start:4915,length:270,sharpness: 6, road: -1, direction: -1 }
 ]
 const layouts = [
-  {name:"Sunset Run", length:5500, note:"Mixed grip · Balanced", bends:circuit,
+  {name:"Sunset Run", length:5865, note:"Mixed grip · Balanced", bends:circuit,
     straights:["Coast Road","Salt Mile","Canyon Run","Finish sprint"]},
-  {name:"Pine Pass", length:5100, note:"Damp · Technical", bends:[
-    {name:"Cloudbank",start:710,sharpness:7,road:-1,direction:-1},
-    {name:"Twin Falls",start:1780,sharpness:8,road:-1,direction:1},
-    {name:"Timberline",start:2880,sharpness:6,road:-1,direction:1},
-    {name:"Summit Bend",start:4100,sharpness:8,road:-1,direction:-1}
+  {name:"Pine Pass", length:5460, note:"Damp · Technical", bends:[
+    {name:"Cloudbank",start:710,length:270,sharpness:7,road:-1,direction:-1},
+    {name:"Twin Falls",start:1780,length:315,sharpness:8,road:-1,direction:1},
+    {name:"Timberline",start:2925,length:375,sharpness:6,road:-1,direction:1},
+    {name:"Summit Bend",start:4460,length:270,sharpness:8,road:-1,direction:-1}
   ],straights:["Forest Road","The Ravine","North Ridge","Summit sprint"]},
-  {name:"Neon Bay", length:6100, note:"Dry · High speed", bends:[
-    {name:"Skybridge",start:1230,sharpness:4,road:0,direction:1},
-    {name:"East Pier",start:2590,sharpness:3,road:0,direction:1},
-    {name:"Marina",start:4210,sharpness:5,road:0,direction:-1},
-    {name:"Tunnel Exit",start:5110,sharpness:3,road:0,direction:-1}
+  {name:"Neon Bay", length:6450, note:"Dry · High speed", bends:[
+    {name:"Skybridge",start:1230,length:340,sharpness:4,road:0,direction:1},
+    {name:"East Pier",start:2900,length:270,sharpness:3,road:0,direction:1},
+    {name:"Marina",start:4520,length:310,sharpness:5,road:0,direction:-1},
+    {name:"Tunnel Exit",start:5460,length:270,sharpness:3,road:0,direction:-1}
   ],straights:["Harbor Drive","Neon Mile","Grand Avenue","Bay sprint"]},
-  {name:"Breakwater", length:5530, note:"Mixed grip · Coastal sweepers", bends:[
-    {name:"Lighthouse Approach",start:870,sharpness:5,road:0,direction:-1},
-    {name:"Sea Wall",start:2110,sharpness:3,road:-1,direction:1},
-    {name:"Tide Gate",start:3370,sharpness:8,road:-1,direction:1},
-    {name:"Glass Cove",start:4500,sharpness:6,road:0,direction:-1}
+  {name:"Breakwater", length:6010, note:"Mixed grip · Coastal sweepers", bends:[
+    {name:"Lighthouse Approach",start:870,length:400,sharpness:5,road:0,direction:-1},
+    {name:"Sea Wall",start:2510,length:270,sharpness:3,road:-1,direction:1},
+    {name:"Tide Gate",start:3770,length:270,sharpness:8,road:-1,direction:1},
+    {name:"Glass Cove",start:4900,length:350,sharpness:6,road:0,direction:-1}
   ],straights:["Beacon Straight","Breakwater Run","Clifftop Road","Cove sprint"]},
-  {name:"Freight Docks", length:6090, note:"Dry · Long dockside pulls", bends:[
-    {name:"Crane Row",start:1170,sharpness:3,road:0,direction:-1},
-    {name:"Container Cut",start:2540,sharpness:5,road:0,direction:1},
-    {name:"Dry Dock",start:4260,sharpness:4,road:0,direction:1},
-    {name:"Pier Head",start:5140,sharpness:3,road:0,direction:-1}
+  {name:"Freight Docks", length:6700, note:"Dry · Long dockside pulls", bends:[
+    {name:"Crane Row",start:1170,length:270,sharpness:3,road:0,direction:-1},
+    {name:"Container Cut",start:2540,length:380,sharpness:5,road:0,direction:1},
+    {name:"Dry Dock",start:4820,length:320,sharpness:4,road:0,direction:1},
+    {name:"Pier Head",start:5750,length:270,sharpness:3,road:0,direction:-1}
   ],straights:["Freight Straight","Quay Road","Loading Lane","Dock sprint"]},
-  {name:"Glacier Switchback", length:5080, note:"Damp · Tight alpine hairpins", bends:[
-    {name:"Snow Gate",start:750,sharpness:8,road:-1,direction:1},
-    {name:"Meltwater",start:1810,sharpness:7,road:-1,direction:-1},
-    {name:"High Col",start:2810,sharpness:8,road:-1,direction:1},
-    {name:"Shelf Turn",start:4130,sharpness:6,road:-1,direction:-1}
+  {name:"Glacier Switchback", length:5485, note:"Damp · Tight alpine hairpins", bends:[
+    {name:"Snow Gate",start:750,length:270,sharpness:8,road:-1,direction:1},
+    {name:"Meltwater",start:1810,length:330,sharpness:7,road:-1,direction:-1},
+    {name:"High Col",start:2870,length:270,sharpness:8,road:-1,direction:1},
+    {name:"Shelf Turn",start:4430,length:375,sharpness:6,road:-1,direction:-1}
   ],straights:["Chalet Road","Icefall Straight","Glacier Shelf","Summit sprint"]},
-  {name:"Meridian Airfield", length:6130, note:"Dry · Runway and perimeter road", bends:[
-    {name:"Radar Loop",start:1300,sharpness:5,road:0,direction:1},
-    {name:"Hangar Gate",start:2580,sharpness:3,road:0,direction:-1},
-    {name:"Tower Bend",start:4170,sharpness:4,road:0,direction:-1},
-    {name:"Runway Return",start:5160,sharpness:3,road:0,direction:1}
+  {name:"Meridian Airfield", length:7180, note:"Dry · Runway and perimeter road", bends:[
+    {name:"Radar Loop",start:1620,length:410,sharpness:5,road:0,direction:1},
+    {name:"Hangar Gate",start:3040,length:270,sharpness:3,road:0,direction:-1},
+    {name:"Tower Bend",start:5150,length:340,sharpness:4,road:0,direction:-1},
+    {name:"Runway Return",start:6210,length:270,sharpness:3,road:0,direction:1}
   ],straights:["Runway 04","Hangar Road","Runway 22","Perimeter sprint"]},
-  {name:"Orchard Ring", length:5500, note:"Mixed grip · Rolling farm roads", bends:[
-    {name:"Mill Turn",start:820,sharpness:3,road:-1,direction:1},
-    {name:"Apple Cut",start:2060,sharpness:6,road:0,direction:-1},
-    {name:"Silo Hook",start:3440,sharpness:8,road:0,direction:-1},
-    {name:"Rain Furrow",start:4550,sharpness:5,road:-1,direction:1}
+  {name:"Orchard Ring", length:5975, note:"Mixed grip · Rolling farm roads", bends:[
+    {name:"Mill Turn",start:820,length:270,sharpness:3,road:-1,direction:1},
+    {name:"Apple Cut",start:2060,length:355,sharpness:6,road:0,direction:-1},
+    {name:"Silo Hook",start:3805,length:270,sharpness:8,road:0,direction:-1},
+    {name:"Rain Furrow",start:4915,length:380,sharpness:5,road:-1,direction:1}
   ],straights:["Mill Road","Cider Straight","Harvest Way","Orchard sprint"]},
-  {name:"Old Quarter", length:5130, note:"Damp · Close city corners", bends:[
-    {name:"Market Gate",start:690,sharpness:8,road:-1,direction:-1},
-    {name:"Clocktower",start:1720,sharpness:6,road:-1,direction:1},
-    {name:"Canal Lock",start:2920,sharpness:7,road:-1,direction:-1},
-    {name:"Arcade Bend",start:4140,sharpness:8,road:-1,direction:1}
+  {name:"Old Quarter", length:5390, note:"Damp · Close city corners", bends:[
+    {name:"Market Gate",start:690,length:270,sharpness:8,road:-1,direction:-1},
+    {name:"Clocktower",start:1720,length:330,sharpness:6,road:-1,direction:1},
+    {name:"Canal Lock",start:3140,length:270,sharpness:7,road:-1,direction:-1},
+    {name:"Arcade Bend",start:4360,length:310,sharpness:8,road:-1,direction:1}
   ],straights:["Market Street","The Arcade","Lock Road","Square sprint"]},
-  {name:"Caldera Ridge", length:6100, note:"Dry · Fast exposed ridge", bends:[
-    {name:"Obsidian Gate",start:1240,sharpness:4,road:0,direction:-1},
-    {name:"Fumarole",start:2640,sharpness:3,road:0,direction:1},
-    {name:"Basalt Rim",start:4200,sharpness:5,road:0,direction:-1},
-    {name:"Cinder Run",start:5130,sharpness:3,road:0,direction:1}
+  {name:"Caldera Ridge", length:6760, note:"Dry · Fast exposed ridge", bends:[
+    {name:"Obsidian Gate",start:1240,length:370,sharpness:4,road:0,direction:-1},
+    {name:"Fumarole",start:2740,length:270,sharpness:3,road:0,direction:1},
+    {name:"Basalt Rim",start:4700,length:430,sharpness:5,road:0,direction:-1},
+    {name:"Cinder Run",start:5790,length:270,sharpness:3,road:0,direction:1}
   ],straights:["Ash Road","The Rim","Basalt Straight","Cinder sprint"]}
 ]
 // Twelve integer simulation steps per displayed field give 1 km/h resolution.
@@ -1862,18 +1862,18 @@ const warningDistance = 720
 const approach = 375
 const stockSpeed=260
 const ceiling=300
-const apex = 125
-const cornerLength = 270
+const straightLeadIn = 70
 const tracks=layouts.map(layout=>{
   const lapLength=layout.length
   const turns=Array.from({length:laps},(_,lap)=>
-    layout.bends.map(t=>({...t,start:t.start+lap*lapLength}))).flat()
+    layout.bends.map(t=>({...t,start:t.start+lap*lapLength,apex:Math.round(t.length*125/270),
+      end:t.start+lap*lapLength+t.length}))).flat()
   const zones       =[]
   let end = 0
   for (const turn of turns) {
     zones.push({ type: "straight", length: turn.start - end },
-      { type: "corner", length: cornerLength, sharpness: turn.sharpness })
-    end = turn.start + cornerLength
+      { type: "corner", length: turn.length, sharpness: turn.sharpness })
+    end = turn.end
   }
   zones.push({ type: "straight", length: lapLength*laps-end })
   const race = createRace(zones.map(z => ({...z, length: z.length * scale})),
@@ -1887,7 +1887,7 @@ const tracks=layouts.map(layout=>{
       const i=first+offset
       const next=turns[i+1]
       const end=next?next.start-approach:lapLength*laps
-      return {i,room:end-turns[i] .start-340}
+      return {i,room:end-turns[i] .end-straightLeadIn}
     })
     for(const section of sections.sort((a,b)=>b.room-a.room).slice(0,2)){
       tacticalStraights.add(section.i)
@@ -2175,7 +2175,7 @@ function standardOptions(s       , id=0) {
         ? {name:"Cool tires", detail:"Lift for 1.2 s", boost:-2, ticks:12, failure:0}
         : {name:"Build speed", detail:"Extra pull · 1.2 s", boost:2, ticks:12, failure:.08}
     }[context]
-    const room=(turns[s.next]?.start??race.finish/scale)-turns[s.straights] .start-340
+    const room=(turns[s.next]?.start??race.finish/scale)-turns[s.straights] .end-straightLeadIn
     const push=varied&&room>=1600
       ? {name:"Long Pull",detail:"Sustained pull · 2.2 s",boost:2.5,ticks:22}
       : varied&&lap===1
@@ -2240,7 +2240,7 @@ function encounterOptions(s      ){
   const car=s.cars[0]
   return matchingScenarios({straight,index,track:s.track,road:turn.road,sharp:turn.sharpness,
     sameDirection:!!next&&turn.direction===next.direction,
-    reversal:!!next&&turn.direction!==next.direction&&next.start-turn.start<1200,
+    reversal:!!next&&turn.direction!==next.direction&&next.start-turn.end<930,
     nearbySpin:s.nearbySpin,elimination:s.tireManagement,range:s.careerBuild?.chassis.id==="draft-chassis"?110:75,
     traffic:s.cars.slice(1).map((other,i)=>({gap:(other.position-car.position)/scale,
       speedDelta:other.speed-car.speed,spinning:((s          ).rivals?.[i]?.recovery??0)>0}))})
@@ -2465,7 +2465,7 @@ function manualEvent(d        ) {
 
 function due(d        , position        ) {
   const {turns}=tracks[d.track]
-  if (d.straights < d.next) return position >= (turns[d.straights] .start+340)*scale
+  if (d.straights < d.next) return position >= (turns[d.straights] .end+straightLeadIn)*scale
   return d.next < turns.length && position >= (turns[d.next] .start-approach)*scale
 }
 
@@ -2570,17 +2570,21 @@ function driveTick(s       ,choice        )        {
 
 // Preview a successful line without exposing the player's seeded failure roll.
 // Controlled Spin is deliberate, so its recovery remains part of the estimate.
-function previewExitSpeed(s       ,choice       )                  {
+function previewCornerSpeeds(s       ,choice       ) {
   if(s.cars[0] .phase!=="decision"||s.next!==s.straights)return
   const turn=tracks[s.track] .turns[s.next]
   if(!turn||!options(s)[choice])return
-  const exit=(turn.start+cornerLength)*scale
+  const exit=turn.end*scale
   let preview=simulateTick(s,choice,true)
   while(preview.cars[0] .position<exit){
     if(preview.cars[0] .phase!=="running"||preview.out)return
     preview=simulateTick(preview,undefined,true)
   }
-  return preview.cars[0] .speed
+  return {entry:preview.entrySpeed,exit:preview.cars[0] .speed}
+}
+
+function previewExitSpeed(s       ,choice       ){
+  return previewCornerSpeeds(s,choice)?.exit
 }
 
 function simulateTick(s       ,choice                 ,previewExit        )        {
@@ -2621,6 +2625,7 @@ function simulateTick(s       ,choice                 ,previewExit        )     
     const remaining=turn ? turn.start*scale-car.position : -Infinity
     const v=car.speed
     const boost=d.boostTicks>0 ? d.boost : 0
+    const apex=turn?.apex??0, cornerLength=turn?.length??0
     const onExit=remaining<=-apex*scale && remaining>=-cornerLength*scale
     let extra=(onExit ? d.exitPull : Math.max(0,boost))+d.pacePull
     if(d.build.length){
@@ -3495,8 +3500,8 @@ function drawRoadside(objects,horizon,height){
 function wetSurfaceAt(turns,z){
   for(const turn of turns){
     if(turn.start-220>z)break
-    if(turn.road>=0||z>=turn.start+270)continue
-    return Math.max(0,Math.min(1,(z-turn.start+220)/64,(turn.start+270-z)/65))
+    if(turn.road>=0||z>=turn.end)continue
+    return Math.max(0,Math.min(1,(z-turn.start+220)/64,(turn.end-z)/65))
   }
   return 0
 }
@@ -3624,7 +3629,8 @@ const drivingPaths={
   "Hold line":[0,0,0,28,0,0]
 }
 const drivingMarks=[-250,-110,0,115,215,320]
-function drivingLine(name,x){
+function drivingLine(name,x,length=270){
+  if(x>0)x=x<=length?x*270/length:270+x-length
   const points=drivingPaths[name==="Aero flap"?"Carry speed":name==="Torque vector"?"Late apex":name]
   if(!points||x<=drivingMarks[0]||x>=320)return 0
   const i=drivingMarks.findIndex(m=>m>x)
@@ -3634,7 +3640,7 @@ function drivingLine(name,x){
 
 function rivalDrivingOffset(track,driver,pos){
   const turn=tracks[track].turns[driver.next-1]
-  return turn?turn.direction*drivingLine(driver.message,pos-turn.start)*.52:0
+  return turn?turn.direction*drivingLine(driver.message,pos-turn.start,turn.length)*.52:0
 }
 // Road-space pass layout. The preferred grid side is only a preference:
 // reserve enough space for both cars and the whole rendered body at the edge.
@@ -3709,7 +3715,7 @@ function maneuver(s,pos,progress,side){
   const p=s.cars[0],name=s.message
   const turn=tracks[s.track].turns[s.next-1]
   const x=turn?pos-turn.start:0
-  const line=at=>(turn?.direction??0)*drivingLine(name,at)
+  const line=at=>(turn?.direction??0)*drivingLine(name,at,turn?.length)
   const age=p.tick-1+progress-(s.until-18)
   const pulse=length=>age>0&&age<length?Math.sin(Math.PI*age/length):0
   let lane=line(x),power=0
@@ -3846,11 +3852,11 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
   const wetTurns=turns.filter(turn=>turn.road<0)
   const theme=scenery[s.track],sky=theme.sky
   const car=s.cars[0]
-  const turn=turns.find(t=>pos>=t.start-warningDistance && pos<t.start+270)
+  const turn=turns.find(t=>pos>=t.start-warningDistance && pos<t.end)
   const distance=turn?turn.start-pos:Infinity
   const clamp=x=>Math.max(0,Math.min(1,x))
   const entry=clamp((warningDistance-distance)/(warningDistance-240))
-  const exit=clamp((distance+270)/170)
+  const exit=clamp((distance+(turn?.length??0))/170)
   const bend=preview?(s.track<3?100:turns[0].direction*(80+turns[0].sharpness*6)):turn?turn.direction*(130+turn.sharpness*10)*entry*exit:0
   // Keep the near road straight on approach. Move the bend toward the
   // cockpit as the distance falls, then unwind through the exit.
@@ -3861,7 +3867,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
 
   const phase=s.out?clamp(spin/.65):spin
   const angle=(turn?.direction??1)*(s.out?1.54:2*Math.PI)*phase*phase*(3-2*phase)
-  const pan=turns.reduce((v,t)=>v+t.direction*clamp((pos-t.start)/270)*125,0)+angle*320
+  const pan=turns.reduce((v,t)=>v+t.direction*clamp((pos-t.start)/t.length)*125,0)+angle*320
   const wrap=2*Math.PI*320
   const sun=((462-pan+100)%wrap+wrap)%wrap-100
   box(0,0,640,180,sky)
@@ -3975,7 +3981,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
     for(const side of [-1,1]){
       roadside.push({x:center(postF)+side*postF*466,f:postF,side,layer:roadsidePost})
       const x=center(f)+side*f*466
-      if(turn && side===-turn.direction && marker>=turn.start-115 && marker<turn.start+260)
+      if(turn && side===-turn.direction && marker>=turn.start-115 && marker<turn.end-10)
         roadside.push({x,f,side,layer:roadsideSign})
       else if(marker/spacing%3===0)roadside.push({x,f,side,layer:roadsidePalm})
     }
@@ -3985,7 +3991,7 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
     if(!windshield)continue
     if(!preview&&!reduced&&gap>=0&&gap<105){
       const car=s.cars[id]
-      if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.start+270))
+      if(!pose?.haze&&car.speed>=110&&wetTurns.some(t=>car.position/scale>=t.start&&car.position/scale<t.end))
         wheelParticles(rx,ry,f,particlePhase+id*.43,"spray")
     }
     rival(rx,ry,rivalScale*f,id,false,pose)
@@ -6030,7 +6036,7 @@ function saveRun(run){
 }
 
 const pauseMenu=$("pauseMenu"), resumeMenu=$("resumeMenu")
-const raceKey=elim=>elim?"apex.paused.elimination.v1":"apex.paused.single.v1"
+const raceKey=elim=>elim?"apex.paused.elimination.v2":"apex.paused.single.v2"
 function readRaceSave(elim){
   try{
     const data=JSON.parse(localStorage.getItem(raceKey(elim)))
@@ -6339,9 +6345,11 @@ function showDecision(){
   const panel=$("panel")
   const {straight,context,gap}=situation(state)
   const t=venue().turns[state.next]
-  const choices=options(state)
+  const cards=options(state)
+  const estimates=straight?[]:cards.map((_,i)=>previewCornerSpeeds(state,i))
+  const choices=cards.map((o,i)=>estimates[i]?{...o,speed:estimates[i].entry}:o)
   const speeds=[...new Set(choices.map(o=>o.speed).filter(Number.isFinite))].sort((a,b)=>a-b)
-  const exits=straight?[]:choices.map((_,i)=>previewExitSpeed(state,i))
+  const exits=estimates.map(p=>p?.exit)
   discover(straight,context,gap,choices)
   const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
     context==="chase"?"Chasing":"Defending"
@@ -6535,7 +6543,7 @@ function frame(now){
   const duration=spinRecoveryTicks(state)
   const spin=state.out?crashMs/1500:state.recovery?(duration-state.recovery+elapsed/100)/duration:0
   const {turns,race}=venue()
-  const surface=turns.find(t=>p.position/scale>=t.start&&p.position/scale<t.start+270)
+  const surface=turns.find(t=>p.position/scale>=t.start&&p.position/scale<t.end)
   const corner=!!surface
   // The cockpit and rivals must interpolate from the same world snapshot.
   const blend=running?elapsed/100:1
@@ -6554,7 +6562,7 @@ function frame(now){
     }).join("<br>")
   }
   if(mode!=="intro"&&mode!=="garage"){
-    const turn=turns.find(t=>pos>=t.start-warningDistance && pos<t.start+270)
+    const turn=turns.find(t=>pos>=t.start-warningDistance && pos<t.end)
     $("cue").hidden=!turn||mode==="end"||spin>0
     if(turn){
       const direction=turn.direction>0?"RIGHT ▶":"◀ LEFT"
