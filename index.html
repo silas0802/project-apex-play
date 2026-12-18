@@ -893,6 +893,24 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
 .effect-duration{padding-left:4px;border-left:1px solid #aa8563;color:#69412a;white-space:nowrap}
 .card-effect{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .card-effect svg{width:24px;height:18px}
+#choices [data-effect]{cursor:help}
+#choices [data-inspected]{outline:2px solid #ac2419;outline-offset:2px;background:#ffe8a6;border-radius:3px}
+#effectTip{
+  position:fixed;z-index:1000;pointer-events:none;transform-origin:top left;scale:var(--ui-scale,1);
+  width:min(340px,calc(100vw - 20px));padding:12px;display:grid;align-items:center;
+  grid-template-columns:72px 1fr;gap:12px;color:#291912;
+  background:linear-gradient(115deg,#fff3d9,#ffdfb5);
+  border:2px solid #281c20;border-top:6px solid #b41512;
+  box-shadow:4px 4px #271915,0 6px 20px #160c1066;
+  text-align:left;text-transform:none;font:600 14px/1.35 Arial,sans-serif
+}
+#effectTip[hidden]{display:none}
+#effectTip .instrument-badge{width:100%;filter:drop-shadow(0 3px #bf8d61)}
+#effectTip h3{display:flex;align-items:center;gap:8px;margin:0;font:25px/1 Pit;text-transform:uppercase;letter-spacing:.015em}
+#effectTip h3::after{content:"";flex:1;height:8px;background:repeating-linear-gradient(-60deg,#b41512 0 4px,transparent 4px 7px)}
+#effectTip strong{color:#982117;font-size:13px}
+#effectTip p{margin:5px 0 0;line-height:1.35}
+#entries .instrument-badge{width:min(27%,72px);height:auto;margin:0 0 6px 10px}
 .card-effect[data-effect=charge]{color:#005d50}
 .decision-status:has(.grip-change) .card-effect svg{width:20px}
 .decision-status .after,.grip-change{display:inline-flex;align-items:center}
@@ -1407,6 +1425,7 @@ body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
   <p>Decision cards appear here when the race pauses.</p>
 </aside>
 </main>
+<aside id="effectTip" role="tooltip" hidden></aside>
 <script type="module">
 
 
@@ -4750,7 +4769,6 @@ const keywordGroups={
     "Clear track":"No nearby rival is setting the context. Use the open road to build speed or regain grip.",
     "Side-by-side":"You and a rival are level. Use the cars, mirrors and position display to see which driver gets ahead.",
     "Meters":"Road distance. The cockpit shows how far away an approaching corner or a rival is.",
-    Grip:"Stored traction that recovers with some choices. Check the grip change on the card as well as the current reading.",
     "Effective grip":"The traction available for a particular corner entry after accounting for the surface and any active bonuses. It is not necessarily the same as the number of grip points stored.",
     "Safe speed":"At or below this corner's baseline safe entry speed you don't need extra grip to clear it. Cards above that speed use the grip and road conditions to calculate risk.",
     Damp:"A damp surface reduces the effective grip available at corner entry. Brake earlier or use a card that accounts for the conditions.",
@@ -4760,10 +4778,9 @@ const keywordGroups={
   },
   Decisions:{
     "Decision pause":"The race stops while you choose. Read the entry speed, grip change and risk together; the fastest card now may hurt the next corner.",
-    Pull:"Acceleration. Stronger pull gets you up to speed sooner; it doesn't necessarily raise the car's maximum speed.",
+    Tow:"A car ahead cuts a path through the air. Staying close behind it lets you use its draft.",
+    "Risk levels":"A shield means safe. One to four bars indicate low, medium, high and extreme risk. A circular arrow signals a deliberate spin.",
     Slipstream:"Follow a nearby rival on a straight for a temporary acceleration boost. You need a car ahead and the wrong move can cost pace.",
-    Risk:"The chance that the current move fails. A higher-risk choice can be worth it when safe choices won't get you ahead; severe failures may end the race.",
-    Charge:"Energy stored by compatible equipment. Build up charge before spending it on a boost.",
     "Active system":"A seasonal upgrade you activate with a decision card, usually once per race. A card marked once per lap resets each lap."
   },
   Equipment:{
@@ -4868,6 +4885,10 @@ function showEntries(tab){
     entries.append(article)
   }
   if(tab===0){
+    heading("Decision effects")
+    for(const [kind,[name,detail]] of Object.entries(effectGuide)){
+      card(name,detail,"Reference",instrumentBadge(kind))
+    }
     for(const [group,rows] of Object.entries(keywordGroups)){
       heading(group)
       for(const [name,detail] of Object.entries(rows))card(name,detail,"Reference")
@@ -5129,6 +5150,111 @@ const effectArt={
 function effectIcon(kind){
   return `<svg aria-hidden="true" viewBox="0 0 32 24">${effectArt[kind]}</svg>`
 }
+// One reference for both the live instruments and Collection → Keywords.
+const effectGuide={
+  entry:["Entry speed","Your driver aims to enter the corner at this speed. A faster entry needs more grip."],
+  exit:["Exit speed","This estimates how fast you’ll leave the corner. The difference compares this choice with Hold line."],
+  grip:["Grip","Grip helps you corner without sliding. Green arrows show how much you recover and red arrows show how much you spend."],
+  risk:["Risk","More filled bars mean a greater chance of losing traction or spinning. A DNF ends your race."],
+  safe:["Safe","This move carries no risk of a spin or traction loss."],
+  spin:["Controlled spin","Your car spins deliberately, then recovers without retiring from the race."],
+  charge:["Charge","Your battery stores energy for powered moves. A plus adds charge and a minus spends it."],
+  draft:["Draft","Following a rival reduces air resistance. You can use that tow to accelerate faster."],
+  pull:["Pull","Extra pull makes you accelerate faster. A higher number gives a stronger boost until you reach your speed limit."],
+  hold:["Hold speed","Your car keeps its current speed for the time shown instead of accelerating."],
+  pace:["Normal acceleration","Your car builds speed at its usual rate, with no extra boost from this choice."],
+  lift:["Lift","Your driver eases off the throttle. The car slows down for the time shown."],
+  limit:["Speed limit","This raises your top speed by the amount shown. You still need enough road to reach it."],
+  duration:["Duration","This is how long the effect lasts in seconds. The countdown stops while you choose a tactic."]
+}
+const instrumentArt={
+  safe:'<path d="M5 4 16 1l11 3v7q0 8-11 12Q5 19 5 11Z" fill="#146445"/><path d="M8 6l8-2v15q-8-4-8-9Z" fill="#319768"/><path d="m10 11 4 4 8-8" fill="none" stroke="#fff9cd" stroke-width="3"/>',
+  spin:'<circle cx="16" cy="12" r="11" fill="#982d22"/><path d="M22 11a6 6 0 1 0-3 6" fill="none" stroke="#fff2cf" stroke-width="3"/><path d="M17 10h10l-5 6Z" fill="#fff2cf"/>',
+  entry:'<path d="M1 22a15 15 0 0 1 30 0Z" fill="#281d21"/><path d="M5 19a11 11 0 0 1 22 0" fill="none" stroke="#ffbf64" stroke-width="4" stroke-dasharray="3 1"/><path d="M13 21 25 7l-6 14Z" fill="#fa492b"/><circle cx="16" cy="19" r="2" fill="white"/>',
+  exit:'<path d="M8 24Q7 7 28 7" fill="none" stroke="#251e22" stroke-width="13"/><path d="M8 24Q7 7 28 7" stroke="#ffd889" stroke-dasharray="4 2" fill="none"/><path d="M13 11h9V6l10 8-10 8v-5h-9Z" fill="#e63c1a" stroke="#fff2cc"/>',
+  grip:'<rect x="4" y="1" width="17" height="22" rx="6" fill="#261d21"/><path d="M7 3l5 4 5-4M7 9l5 4 5-4M7 15l5 4 5-4" fill="none" stroke="#ad8670" stroke-width="2"/><path d="M21 22V10h-5l8-9 8 9h-5v12Z" fill="#158067" stroke="#251e22"/>',
+  risk:'<path d="M16 2 30 22H2Z" stroke="#291d1b" stroke-width="2" stroke-linejoin="round" fill="#ffb632"/><path d="M14 8h4l-1 7h-2Z" fill="#301b1a"/><circle cx="16" cy="18" r="1.6"/>',
+  duration:'<path d="M12 2h8m-4 0v5m6 2 4-4" stroke="#231b20" stroke-width="3"/><circle cx="16" cy="14" r="9" fill="#ffefc9" stroke="#281e22" stroke-width="2"/><path d="M16 6a8 8 0 0 1 7 12l-7-4Z" fill="#ff6936"/><path d="M16 8v6l5 3" fill="none" stroke="#281e22" stroke-width="2"/>'
+}
+function instrumentBadge(kind){
+  return `<svg aria-hidden="true" viewBox="0 0 80 80" class="instrument-badge">
+    <path d="M11 1H69L79 11V69L69 79H11L1 69V11Z" fill="#281c20"/>
+    <circle cx="40" cy="40" r="34" fill="#493037" stroke="#b37e58"/>
+    <circle cx="40" cy="40" r="31" fill="none" stroke="#ffe0a2" stroke-width="4" stroke-dasharray="1.5 3.37"/>
+    <path d="M55 12Q67 18 70 31" fill="none" stroke="#ff542d" stroke-width="5"/>
+    <circle cx="40" cy="40" r="27" fill="#ffe5b8" stroke="#130f16" stroke-width="2"/>
+    <g transform="translate(16 22) scale(1.5)">${instrumentArt[kind]??effectArt[kind]}</g>
+    <path d="M8 9h5m54 0h5M8 71h5m54 0h5" stroke="#d4ab80" stroke-width="2"/>
+  </svg>`
+}
+const effectTip=$("effectTip")
+let inspectedEffect=null
+function hideEffectTip(){
+  if(!inspectedEffect)return
+  inspectedEffect.closest(".pick")?.removeAttribute("aria-describedby")
+  inspectedEffect.removeAttribute("data-inspected")
+  inspectedEffect=null
+  effectTip.hidden=true
+}
+function showEffectTip(icon){
+  if(!icon||icon===inspectedEffect||document.querySelector("dialog[open]"))return
+  hideEffectTip()
+  inspectedEffect=icon
+  const kind=icon.dataset.effect
+  const value=icon.getAttribute("aria-label")||icon.textContent
+  const symbol=kind!=="risk"?kind:value.startsWith("Spin")?"spin":icon.dataset.level==="0"?"safe":"risk"
+  const [name,meaning]=effectGuide[symbol]
+  effectTip.innerHTML=`${instrumentBadge(symbol)}<div><h3></h3><strong></strong><p></p></div>`
+  effectTip.querySelector("h3").textContent=name
+  const readout=effectTip.querySelector("strong")
+  readout.hidden=value===name
+  readout.textContent=value
+  effectTip.querySelector("p").textContent=meaning
+  effectTip.hidden=false
+  icon.dataset.inspected=""
+  icon.closest(".pick").setAttribute("aria-describedby",effectTip.id)
+  // The deck can scroll and scale. Place the popup outside its clipping region.
+  const anchor=icon.getBoundingClientRect()
+  const {width,height}=effectTip.getBoundingClientRect()
+  const clamp=(n,max)=>Math.max(8,Math.min(n,max-8))
+  const deck=effectPanel.getBoundingClientRect()
+  const above=deck.top-height-10
+  const below=deck.bottom+10
+  const top=above>=8?above:below+height<=innerHeight-8?below:
+    anchor.top>=height+18?anchor.top-height-10:anchor.bottom+10
+  effectTip.style.left=clamp(anchor.left+(anchor.width-width)/2,innerWidth-width)+"px"
+  effectTip.style.top=clamp(top,innerHeight-height)+"px"
+}
+function handleEffectKey(event){
+  if(event.key==="Escape"&&inspectedEffect){
+    hideEffectTip()
+    return true
+  }
+  const card=event.target.closest?.("#choices .pick")
+  if(!card||!["ArrowLeft","ArrowRight"].includes(event.key))return false
+  const icons=[...card.querySelectorAll("[data-effect]")]
+  if(!icons.length)return false
+  event.preventDefault()
+  const index=icons.indexOf(inspectedEffect)
+  showEffectTip(icons[index<0?0:(index+(event.key==="ArrowLeft"?-1:1)+icons.length)%icons.length])
+  return true
+}
+const effectPanel=$("panel")
+effectPanel.addEventListener("pointerover",event=>{
+  if(event.pointerType!=="touch")showEffectTip(event.target.closest("#choices [data-effect]"))
+})
+effectPanel.addEventListener("pointerout",event=>{
+  if(inspectedEffect&&!inspectedEffect.contains(event.relatedTarget))hideEffectTip()
+})
+effectPanel.addEventListener("focusin",event=>{
+  if(event.target.matches("#choices .pick:focus-visible"))showEffectTip(event.target.querySelector("[data-effect]"))
+})
+effectPanel.addEventListener("focusout",hideEffectTip)
+document.addEventListener("scroll",hideEffectTip,true)
+document.addEventListener("pointerdown",hideEffectTip,true)
+window.addEventListener("resize",hideEffectTip)
+window.addEventListener("blur",hideEffectTip)
+
 // Mechanical emblems distinguish upgrade classes even without the paint colors.
 const upgradeMarks=[
   `<g transform="translate(24 24)">
@@ -5152,7 +5278,7 @@ function upgradeCard(id){
   </button>`
 }
 function effectReadout(kind,text,label=text){
-  return `<span class="card-effect" data-effect="${kind}" role="img" aria-label="${label}" title="${label}">${effectIcon(kind)}${text}</span>`
+  return `<span class="card-effect" data-effect="${kind}" role="img" aria-label="${label}">${effectIcon(kind)}${text}</span>`
 }
 function chargeEffect(o){
   if(!hybridCapacity(state))return ""
@@ -5173,7 +5299,7 @@ function driveEffects(o){
     }
     else if(o.boost<0)icons.push(effectReadout("lift","Lift "+o.boost))
     else icons.push(effectReadout("pace","Normal accel.","Normal acceleration"))
-    if(o.ticks)icons.push(`<span class="effect-duration">${o.ticks/10} s</span>`)
+    if(o.ticks)icons.push(`<span class="effect-duration" data-effect="duration">${o.ticks/10} s</span>`)
     if(o.overRev)icons.push(effectReadout("limit","+"+o.overRev+" km/h","Speed limit +"+o.overRev+" km/h"))
   }
   return icons.length?`<span class="drive-effects">${icons.join("")}</span>`:""
@@ -5271,7 +5397,7 @@ function gripChange(after){
     <path d="M1 10 8 1l7 9h-4v9H5v-9Z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
     <path d="M4 9 8 4l4 5H9v7H7V9Z" fill="${delta>0?"#62f49b":"#ff8065"}"/>
   </svg>`
-  return `<span class="grip-change ${delta>0?"gain":"loss"}" role="img" aria-label="${label}" title="${label}">
+  return `<span class="grip-change ${delta>0?"gain":"loss"}" role="img" aria-label="${label}" data-effect="grip">
     <svg aria-hidden="true" viewBox="0 0 36 28" class="grip-tire">
       <path d="M4 11h10M0 16h11M4 21h9" stroke="#ad7042" stroke-width="2"/>
       <g transform="skewX(-10)">
@@ -5333,7 +5459,7 @@ function exitIndicator(speed,baseline){
   const delta=speed-baseline
   const change=delta>0?"+"+delta:delta<0?"−"+Math.abs(delta):"0"
   const label="Estimated exit speed: "+speed+" km/h ("+change+" km/h vs Hold line)"
-  return `<span class="decision-exit" role="img" aria-label="${label}" title="${label}">
+  return `<span class="decision-exit" role="img" aria-label="${label}" data-effect="exit">
     <svg aria-hidden="true" viewBox="0 0 34 22">
       <path d="M1 21Q4 4 22 5V1l11 8-11 8v-4q-9-1-11 8Z" fill="#23202a"/>
       <path d="M6 20Q9 8 24 9" fill="none" stroke="#ffe8b4" stroke-width="2" stroke-dasharray="4 2"/>
@@ -5358,7 +5484,7 @@ function decisionIndicators(o,speeds=[],exit,baseline){
   const speedLabel=hasSpeed?"Target corner entry speed: "+o.speed+" km/h":""
   return `<span class="decision-indicators">
     ${driveEffects(o)}
-    ${hasSpeed?`<span class="decision-speed" role="img" aria-label="${speedLabel}" title="${speedLabel}"><svg aria-hidden="true" viewBox="0 0 36 24">
+    ${hasSpeed?`<span class="decision-speed" role="img" aria-label="${speedLabel}" data-effect="entry"><svg aria-hidden="true" viewBox="0 0 36 24">
       <path d="M1 22v-3a17 17 0 0 1 34 0v3Z" fill="#261d21"/>
       <path d="M5 19a13 13 0 0 1 21-10" fill="none" stroke="#ffe0a2" stroke-width="4" stroke-dasharray="4 1.5"/>
       <path d="M27 10q4 4 4 9" fill="none" stroke="#ff5333" stroke-width="4"/>
@@ -5369,7 +5495,7 @@ function decisionIndicators(o,speeds=[],exit,baseline){
     <span class="decision-status">
       <span class="after">${Number.isFinite(o.grip)?gripChange(o.grip):""}</span>
       ${chargeEffect(o)}
-      <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" title="${risk}"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
+      <span class="decision-risk" data-level="${level}" role="img" aria-label="${risk}" data-effect="risk"><svg class="risk-mark" viewBox="0 0 24 24" aria-hidden="true">${mark}</svg><span class="risk-bars" aria-hidden="true">${Array.from({length:4},(_,i)=>`<i${i<level?' class="filled"':""}></i>`).join("")}</span></span>
     </span>
   </span>`
 }
@@ -6103,6 +6229,7 @@ $("singleForm").onsubmit=event=>{
 
 function select(i){
   if(mode!=="decision"||tutorialDialog.open)return
+  hideEffectTip()
   const tactic=options(state)[i]
   if(!tactic)return
   const grip=state.grip,charge=state.charge
@@ -6251,6 +6378,7 @@ function resetRacePulseOnFinish(){
 }
 addEventListener("keydown",e=>{
   if(pauseMenu.open||resumeMenu.open||tutorialDialog.open||$("replaceRun").open||$("collection").open||e.repeat||$("playerStats").open||guide.open||$("journal").open||$("tacticsLab").open||optionsDialog.open||raceSetup.open)return
+  if(handleEffectKey(e))return
   if(e.key==="Escape"&&!$("pauseButton").hidden){e.preventDefault();$("pauseButton").click();return}
   const target=e.target
   if(target instanceof HTMLElement&&target.closest("input,select,textarea,[contenteditable=true]"))return
