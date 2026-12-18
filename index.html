@@ -4388,7 +4388,7 @@ function racingAudio(ac) {
       timer=null
     }
   }
-  return {update,hit,feedback,card(name){feedback(cardCues[name]??"ui")},phase(value,venue){
+  return {get running(){return ac.state==="running"},update,hit,feedback,card(name){feedback(cardCues[name]??"ui")},phase(value,venue){
     const fallback=value==="menu"?soundtrack.Garage:value==="race"?soundtrack["Sunset Run"]:profile
     const next=soundtrack[venue]??fallback
     if(next!==profile){
@@ -5598,6 +5598,13 @@ function shuffle(){
   $("seed").value=String(value===Number($("seed").value)?(value+1)%1000000:value)
 }
 $("shuffle").onclick=shuffle
+// A browser may suspend the menu score until it receives a user gesture.
+// Pointer release also covers touch, where activation happens after touch-down.
+for(const type of ["pointerup","keydown"]){
+  document.addEventListener(type,event=>{
+    if(event.isTrusted&&sound&&!audio?.running)initAudio()
+  },true)
+}
 // One delegated UI click path also covers new dialogs, Collection and log
 // buttons. Card clicks use select(), so pointer and keyboard share a cue.
 document.addEventListener("click",event=>{
@@ -6369,6 +6376,7 @@ function frame(now){
   }
   requestAnimationFrame(frame)
 }
+initAudio()
 requestAnimationFrame(frame)
 
 </script></html>
