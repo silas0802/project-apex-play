@@ -5525,11 +5525,11 @@ function renderDecisionCard(o,i,speeds,exits){
   </button>`
 }
 function decisionConditions(straight,turn){
-  if(straight)return state.grip+" grip"+(state.grip<=1?" · Low grip":"")
-  const surface=turn.road<0
-    ?cornerGripOffset(state,turn)?"Damp · "+state.grip+" grip (penalty canceled)":"Damp · "+(state.grip+turn.road)+" effective grip"
-    :"Dry · "+state.grip+" grip"
-  return surface+" · Safe up to "+venue().limit(state.next)+" km/h"
+  if(straight)return state.grip<=1?["Low grip"]:[]
+  const conditions=[turn.road<0?"Damp":"Dry"]
+  if(turn.road<0)conditions.push(cornerGripOffset(state,turn)?"Penalty canceled":(state.grip+turn.road)+" effective grip")
+  conditions.push("Safe up to "+venue().limit(state.next)+" km/h")
+  return conditions
 }
 showGrip()
 function syncAudio(){
@@ -6279,12 +6279,12 @@ function showDecision(){
   const traffic=context==="clear"?"Clear track":gap===0?"Alongside":
     context==="chase"?"Chasing":"Defending"
   const title=straight?venue().straights[state.straights%4]:t.name
-  const conditions=decisionConditions(straight,t).split(" · ")
+  const conditions=decisionConditions(straight,t)
   if(exits.length)conditions.push("Est. exit ± vs Hold line")
   panel.innerHTML=`<div class="decision-head">
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
     <span class="decision-traffic">${traffic}</span>
-    <p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>
+    ${conditions.length?`<p id="lesson">${conditions.map(line=>`<span>${line}</span>`).join("")}</p>`:""}
     </div><div id="choices" data-dense="${choices.length>4}">${choices.map((o,i)=>renderDecisionCard(o,i,speeds,exits)).join("")}</div>`
   panel.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>select(i))
   panel.hidden=false
