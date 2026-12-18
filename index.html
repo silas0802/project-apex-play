@@ -935,7 +935,9 @@ html:has(#intro:not([hidden])),body:has(#intro:not([hidden])){background:#fee7ca
   font:700 clamp(10px,1.05cqw,14px)/1 Arial,sans-serif;white-space:nowrap;
 }
 .decision-exit svg{width:2.55em;height:1.55em}
-.decision-exit span{font-size:.72em;color:#684739;text-transform:uppercase}
+.exit-speed{display:inline-flex;align-items:center;gap:3px}
+.exit-speed span{font-size:.72em;color:#684739;text-transform:uppercase}
+#choices .decision-exit strong[data-inspected]{color:#291912}
 .decision-exit sub{font-size:.77em}
 .decision-exit strong{
   margin-left:auto;padding:2px 4px;min-width:2.7em;text-align:center;color:#fff8df;background:#665344;
@@ -5153,7 +5155,8 @@ function effectIcon(kind){
 // One reference for both the live instruments and Collection → Keywords.
 const effectGuide={
   entry:["Entry speed","Your driver aims to enter the corner at this speed. A faster entry needs more grip."],
-  exit:["Exit speed","This estimates how fast you’ll leave the corner. The difference compares this choice with Hold line."],
+  exit:["Exit speed","This estimates how fast your car will be moving as you leave the corner."],
+  exitDelta:["Exit difference","This compares your predicted exit speed with Hold line. A plus means faster, a minus means slower, and zero means the same speed."],
   grip:["Grip","Grip helps you corner without sliding. Green arrows show how much you recover and red arrows show how much you spend."],
   risk:["Risk","More filled bars mean a greater chance of losing traction or spinning. A DNF ends your race."],
   safe:["Safe","This move carries no risk of a spin or traction loss."],
@@ -5168,6 +5171,7 @@ const effectGuide={
   duration:["Duration","This is how long the effect lasts in seconds. The countdown stops while you choose a tactic."]
 }
 const instrumentArt={
+  exitDelta:'<path d="M1 12h30" stroke="#43291e" stroke-dasharray="3 2"/><path d="M4 20V9H1l7-8 7 8h-4v11Z" fill="#087461" stroke="#241924"/><path d="M21 4v11h-4l7 8 7-8h-4V4Z" fill="#e64726" stroke="#241924"/>',
   safe:'<path d="M5 4 16 1l11 3v7q0 8-11 12Q5 19 5 11Z" fill="#146445"/><path d="M8 6l8-2v15q-8-4-8-9Z" fill="#319768"/><path d="m10 11 4 4 8-8" fill="none" stroke="#fff9cd" stroke-width="3"/>',
   spin:'<circle cx="16" cy="12" r="11" fill="#982d22"/><path d="M22 11a6 6 0 1 0-3 6" fill="none" stroke="#fff2cf" stroke-width="3"/><path d="M17 10h10l-5 6Z" fill="#fff2cf"/>',
   entry:'<path d="M1 22a15 15 0 0 1 30 0Z" fill="#281d21"/><path d="M5 19a11 11 0 0 1 22 0" fill="none" stroke="#ffbf64" stroke-width="4" stroke-dasharray="3 1"/><path d="M13 21 25 7l-6 14Z" fill="#fa492b"/><circle cx="16" cy="19" r="2" fill="white"/>',
@@ -5458,16 +5462,18 @@ function exitIndicator(speed,baseline){
   if(!Number.isFinite(speed)||!Number.isFinite(baseline))return ""
   const delta=speed-baseline
   const change=delta>0?"+"+delta:delta<0?"−"+Math.abs(delta):"0"
-  const label="Estimated exit speed: "+speed+" km/h ("+change+" km/h vs Hold line)"
-  return `<span class="decision-exit" role="img" aria-label="${label}" data-effect="exit">
+  const comparison=delta===0?"Same exit speed as Hold line":Math.abs(delta)+" km/h "+(delta>0?"faster":"slower")+" than Hold line"
+  return `<span class="decision-exit">
+    <span class="exit-speed" role="img" aria-label="Estimated exit speed: ${speed} km/h" data-effect="exit">
     <svg aria-hidden="true" viewBox="0 0 34 22">
       <path d="M1 21Q4 4 22 5V1l11 8-11 8v-4q-9-1-11 8Z" fill="#23202a"/>
       <path d="M6 20Q9 8 24 9" fill="none" stroke="#ffe8b4" stroke-width="2" stroke-dasharray="4 2"/>
       <path d="M23 5l6 4-6 4Z" fill="#ff6636"/>
       <path d="M13 20h5l4-4h-5Zm7 0h5l4-4h-5Z" fill="#bc381c"/>
     </svg>
-    <span>Exit</span><b>${speed}</b><sub>km/h</sub>
-    <strong class="${delta>0?"gain":delta<0?"loss":"even"}">${change}</strong>
+      <span>Exit</span><b>${speed}</b><sub>km/h</sub>
+    </span>
+    <strong class="${delta>0?"gain":delta<0?"loss":"even"}" role="img" aria-label="${comparison}" data-effect="exitDelta">${change}</strong>
   </span>`
 }
 function decisionIndicators(o,speeds=[],exit,baseline){
