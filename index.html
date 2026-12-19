@@ -3866,11 +3866,122 @@ function chevron(x,y,k,d){
 // reflectors scroll while palms and signs stay tied to circuit landmarks.
 // At equal depth the outside scenery goes behind the post and sign.
 const roadsidePalm=0, roadsidePost=1, roadsideSign=2
+// Each palette pairs the signature landmark with two smaller local details.
+const vergePalettes=[
+  ["landmark","cactus","mesa"],["landmark","fir","cabin"],
+  ["landmark","kiosk","neon"],["landmark","buoy","dune"],
+  ["landmark","cargo","beacon"],["landmark","snow","ice"],
+  ["landmark","beacon","hangar"],["landmark","poplar","hay"],
+  ["landmark","kiosk","poplar"],["landmark","mesa","steam"]
+]
+// A lap-local planting plan. Reserve the outside of each corner for chevrons.
+// The same positions feed both the chase view and the rotating skid camera.
+const vergePlans=tracks.map(({lapLength,bends},id)=>{
+  const plan=[]
+  let seed=197+id*41
+  const next=n=>{seed=seed*16807%2147483647;return seed%n}
+  for(let marker=2;marker*38<lapLength-80;marker+=4+next(6)){
+    const side=next(2)?1:-1
+    const kind=vergePalettes[id][next(3)]
+    const count=next(3)===0?1:2+next(2)
+    for(let i=0;i<count;i++){
+      const at=(marker+i)*38
+      if(at>=lapLength-20||bends.some(b=>side===-b.direction&&at>b.start-190&&at<b.start+b.length+50))continue
+      const detail=i===0?kind:vergePalettes[id][1+next(2)]
+      plan.push({at,side,kind:detail,size:detail==="landmark"&&id===0?1:.64+next(47)/100})
+    }
+  }
+  // The left bank of Salt Flats has a short avenue opposite the signs.
+  if(id===0){
+    for(let i=plan.length-1;i>=0;i--)if(plan[i].at>1600&&plan[i].at<2340)plan.splice(i,1)
+    for(const marker of [45,48,51,54,57,60])plan.push({at:marker*38,side:-1,kind:"landmark",size:1})
+  }
+  return plan.sort((a,b)=>a.at-b.at)
+})
+function visibleVerge(id,pos,near,far,place){
+  const lap=tracks[id].lapLength
+  for(let n=Math.floor((pos+near)/lap);n<=Math.floor((pos+far)/lap);n++){
+    const start=n*lap-pos
+    for(const prop of vergePlans[id]){
+      const z=prop.at+start
+      if(z>far)break
+      if(z>near)place(z,prop)
+    }
+  }
+}
+function vergeDetail(kind,x,y,k,side){
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(side*k,k)
+  box(-17,-3,44,3,"#1d152c88")
+  switch(kind){
+    case "cactus":
+      box(-4,-63,9,63,"#253535");box(-2,-62,3,59,"#607942")
+      for(const d of [-1,1]){
+        const h=d===1?27:16
+        box(d*14-3,-h-19,7,21,"#273c35");box(d<0?-15:0,-h,17,6,"#273c35")
+      }
+      box(-3,-66,6,5,"#f46b51")
+      break
+    case "fir":case "snow":case "poplar":{
+      const pop=kind==="poplar"
+      box(-3,-60,7,60,"#362031")
+      for(let j=0;j<3;j++){
+        const w=pop?13:29-j*6,h=-10-j*20
+        poly(pop?"#354630":"#142b3c",-w,h,-w*.7,h-17,2,h-48,w,h)
+        poly(kind==="snow"?"#d0e6ea":pop?"#869044":"#39716a",-w*.84,h-10,2,h-48,w*.52,h-21,0,h-27)
+      }
+      break
+    }
+    case "cabin":case "hangar":case "kiosk":{
+      const neon=state.track===2
+      box(-23,-35,53,35,neon?"#241638":"#664341")
+      poly("#25253b",-30,-32,-6,-54,17,-54,37,-32)
+      box(-29,-35,66,4,neon?"#fa48cc":kind==="cabin"?"#c3d5cb":"#f2b269")
+      box(-16,-28,39,28,"#29253b")
+      for(let j=0;j<4;j++)box(-14+9*j,-25,7,9,neon?"#54f9ed":"#ffbd73")
+      if(kind==="hangar")for(let j=0;j<4;j++)box(-14,-14+4*j,36,2,"#717680")
+      break
+    }
+    case "cargo":case "hay":
+      for(let j=0;j<2;j++){
+        const b=-21-j*22
+        box(-17+j*4,b,49,21,kind==="hay"?"#ba782b":j?"#3b627b":"#ae4939")
+        for(let i=0;i<6;i++)box(-14+j*4+i*8,b+2,2,17,kind==="hay"?"#f5c55e":"#2c243a88")
+        box(-17+j*4,b,49,2,"#ffdfae88")
+      }
+      break
+    case "buoy":case "beacon":case "neon":{
+      const neon=kind==="neon",h=neon?96:kind==="buoy"?36:55
+      box(-4,-h,9,h,"#231b36")
+      box(-9,-h-6,19,15,neon?"#cf34ce":"#d4502e")
+      box(-6,-h-3,13,6,neon?"#49f9fb":"#fff2ad")
+      if(neon)for(let i=0;i<3;i++)box(-6,-h+16+i*9,13,3,"#812ae7")
+      else box(-4,-h+13,9,8,"#ffe0b0")
+      break
+    }
+    default:{
+      const ice=kind==="ice",dune=kind==="dune"
+      const h=ice?56:dune?16:31
+      poly(ice?"#5f7597":dune?"#ae8858":"#58303d",-23,0,-13,-h*.7,6,-h,28,-h*.5,37,0)
+      poly(ice?"#d2f3ff":dune?"#ecc584":"#a54d37",-13,-h*.7,6,-h,28,-h*.5,6,-h*.66,-5,-h*.42)
+      if(kind==="steam"){
+        box(-11,-15,14,3,"#ffa053")
+        for(let i=0;i<4;i++)box(-10+i*3,-32-i*12,10+i*4,14,"#d1a09b70")
+      }
+    }
+  }
+  ctx.restore()
+}
 function drawRoadside(objects,horizon,height){
   objects.sort((a,b)=>a.f-b.f||a.layer-b.layer)
-  for(const {x,f,side,layer} of objects){
+  for(const {x,f,side,layer,prop} of objects){
     const y=horizon+height*f
-    if(layer===roadsidePalm)palm(x+side*48*f,y,2.3*f,side)
+    if(layer===roadsidePalm){
+      const k=2.3*f*prop.size
+      if(prop.kind==="landmark")palm(x+side*48*f,y,k,side)
+      else vergeDetail(prop.kind,x+side*92*f,y,k,side)
+    }
     else if(layer===roadsidePost)reflector(x,y,f)
     else chevron(x,y,f,-side)
   }
@@ -3942,18 +4053,18 @@ function skidRoad(pos,angle,center,progress,out,theme,wetTurns,roadFlow){
     }
   }
   const objects=[]
-  const addObject=(forward,sign,layer)=>{
+  const addObject=(forward,sign,layer,prop)=>{
     const side=sign*72-offset
     const z=forward*c+side*sn
     if(z<24)return
     const x=320+320*(side*c-forward*sn)/z
-    objects.push({x,f:48/z,side:sign,layer})
+    objects.push({x,f:48/z,side:sign,layer,prop})
   }
   for(let j=-12;j<=12;j++)for(const side of [-1,1]){
     const forward=j*roadPostSpacing+48
     addObject(forward-(pos+roadFlow)%roadPostSpacing,side,roadsidePost)
-    if(j%3===0)addObject(forward-pos%roadPostSpacing,side,roadsidePalm)
   }
+  visibleVerge(state.track,pos,-460,510,(z,prop)=>addObject(z,prop.side,roadsidePalm,prop))
   drawRoadside(objects,144,138)
   if(out&&impact>0){
     const top=255-95*impact
@@ -4451,9 +4562,12 @@ function draw(s,pos,time,preview,spin,fx,reduced=false,roadFlow=0,uiScale=1,snap
       const x=center(f)+side*f*466
       if(turn && side===-turn.direction && marker>=turn.start-115 && marker<turn.end-10)
         roadside.push({x,f,side,layer:roadsideSign})
-      else if(marker/spacing%3===0)roadside.push({x,f,side,layer:roadsidePalm})
     }
   }
+  visibleVerge(s.track,pos,0,19*spacing,(z,prop)=>{
+    const f=depth/(depth+z)
+    roadside.push({x:center(f)+prop.side*f*466,f,side:prop.side,layer:roadsidePalm,prop})
+  })
   drawRoadside(roadside,horizon,height)
   for(const {id,gap,pose,rx,ry,f,windshield} of ahead){
     if(!windshield)continue
