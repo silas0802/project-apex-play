@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
-<meta name="description" content="Project Apex is a tactical racing game. Build your car, make the call at each corner, and survive a five-race Elimination season.">
+<meta name="description" content="Project Apex is a tactical racing game. Build your car, make the call at each corner, and survive a five-race season.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Apex · Sunset Run</title>
 <style>
@@ -1548,17 +1548,17 @@ body[data-apex-motion=full] #unlockReveal[open] .unlock-art:after{animation:part
 <dialog id="resumeMenu" class="pitMenu" aria-labelledby="resumeTitle">
   <h2 id="resumeTitle">Resume</h2>
   <button id="resumeSingle">Single Race</button>
-  <button id="resumeSeason">Elimination</button>
+  <button id="resumeSeason">Season</button>
   <form method="dialog"><button>Back</button></form>
 </dialog>
 <dialog id="replaceRun" class="rp" aria-labelledby="replaceTitle" aria-describedby="replaceInfo">
   <form method="dialog">
     <div class="run-strip"><span id="replaceMode"></span><span class="race-check" aria-hidden="true"></span></div>
-    <h2 id="replaceTitle">Replace saved run?</h2>
+    <h2 id="replaceTitle">Replace saved season?</h2>
     <p id="replaceInfo"></p>
     <div class="run-actions">
-      <button value="cancel" autofocus>Keep saved run</button>
-      <button value="replace" class="primary">Start new run »</button>
+      <button value="cancel" autofocus>Keep saved season</button>
+      <button value="replace" class="primary">Start new season »</button>
     </div>
   </form>
 </dialog>
@@ -1589,7 +1589,7 @@ body[data-apex-motion=full] #unlockReveal[open] .unlock-art:after{animation:part
 <div class="workshop-footer">
   <form method="dialog"><button type="submit"><kbd>Esc</kbd> Back</button></form>
   <p id="labStatus" aria-live="polite"></p>
-  <button id="launchElimination" class="primary">Start Elimination ›</button>
+  <button id="launchElimination" class="primary">Start Season ›</button>
 </div>
 </dialog>
 <dialog id="programOptions" class="rp rp-dialog" aria-labelledby="optionsTitle">
@@ -1661,7 +1661,7 @@ body[data-apex-motion=full] #unlockReveal[open] .unlock-art:after{animation:part
 <p><strong>At the safe speed or below</strong>, even a car with zero grip clears the corner. Above it, each extra 12 km/h calls for one point of grip. Matching that demand gives medium risk. Having grip to spare gives low risk.</p>
 <p><strong>Damp roads</strong> take one point off your grip for that corner only. If you have 3 grip and push 24 km/h above the safe speed, you face low risk on dry pavement and medium risk in the damp. Exceeding available grip raises the risk to high or extreme. An extreme risk can end your race.</p>
 <p><strong>Recover grip</strong> with Hold line or Cool tires. You choose every corner, so plan when to recover. The two shorter straights each lap use Keep pace automatically. With little grip, Late apex trades recovery for a faster exit. The third option spends one point if available. Overdrive is riskier at 0 or 1 grip.</p>
-<p><strong>Elimination:</strong> The faster middle corner line also spends one grip. With low grip, Late apex trades recovery for just a small exit boost. Use Hold line when you need grip for the next corner.</p>
+<p><strong>Season:</strong> The faster middle corner line also spends one grip. With low grip, Late apex trades recovery for just a small exit boost. Use Hold line when you need grip for the next corner.</p>
 <p>The risk on each card uses your grip <strong>before</strong> you choose. A plus or minus shows how much grip the decision gains or spends.</p>
 <p><strong>Card gauges:</strong> The speedometer shows your target at corner entry, not a speed to hold through the bend. The car can slow normally as it approaches the apex, then accelerate on exit. A spin is a separate outcome. Filled risk steps go from low (one) to extreme (four); a check means safe, and the spin symbol means a deliberate spin. Extreme risk can end the race.</p>
 <form method="dialog"><button class="primary">Got it</button></form>
@@ -3112,9 +3112,9 @@ const challenges                                      ={
 function challengeLabel(id           ){
   const c=challenges[id]
   if(!c)return "Stock"
-  if(c.runs)return "Complete "+c.runs+" Elimination run"+(c.runs===1?"":"s")
+  if(c.runs)return "Complete "+c.runs+" season"+(c.runs===1?"":"s")
   const goal=c.top===1?"Win":c.top?"Top "+c.top:"Survive"
-  const rules=[goal+(c.race?(c.top===1?" race ":" in race ")+c.race:" in Elimination")]
+  const rules=[goal+(c.race?(c.top===1?" race ":" in race ")+c.race:" in Season mode")]
   if(c.rival!==undefined)rules.push(roster[c.rival] .name+" eliminated")
   if(c.equipped)rules.push("Equip "+garageParts[c.equipped].name)
   if(c.upgrade!==undefined)rules.push("Install "+parts[c.upgrade] [0])
@@ -3147,7 +3147,7 @@ function finishAchievements(p               ,s       ,race       ,order         
   return {progress:{...p,owned},earned}
 }
 
-// A cut, a retirement or the final race ends one Elimination run.
+// A cut, a retirement or the final race ends one season.
 // A returning saved attempt has the same ID, so it cannot count twice.
 function finishRunAchievements(p               ,s       ,race       ,attemptId       ,version        ){
   const earned         =[]
@@ -5047,7 +5047,7 @@ function showReport(){
 }
 function openLogs(){
   $("attempt").replaceChildren(...attempts.map((a,i)=>new Option(
-    (a.cup?(a.cup.format==="elimination"?"ELIM ":"")+"R"+a.cup.round+" · ":"")+a.circuit+" · "+a.seed+" · "+a.status+" · "+new Date(a.started).toLocaleString(),i)))
+    (a.cup?(a.cup.format==="elimination"?"SEASON ":"")+"R"+a.cup.round+" · ":"")+a.circuit+" · "+a.seed+" · "+a.status+" · "+new Date(a.started).toLocaleString(),i)))
   showReport()
   $("journal").showModal()
   syncAudio()
@@ -5316,7 +5316,7 @@ const keywordGroups={
     Damp:"A damp surface reduces the effective grip available at corner entry. Brake earlier or use a card that accounts for the conditions.",
     "Traction loss":"A risky entry can cost time through a spin. On the most dangerous entries, it can end the race instead.",
     "Spin recovery":"The time spent regaining control after a spin. An active spin typically trades position for recovery.",
-    "DNF":"Did Not Finish. A retirement ends your race and, in Elimination, your run."
+    "DNF":"Did Not Finish. A retirement ends your race and, in Season mode, your season."
   },
   Decisions:{
     "Decision pause":"The race stops while you choose. Read the entry speed, grip change and risk together; the fastest card now may hurt the next corner.",
@@ -5326,10 +5326,10 @@ const keywordGroups={
     "Active system":"A seasonal upgrade you activate with a decision card, usually once per race. A card marked once per lap resets each lap."
   },
   Equipment:{
-    "Garage part":"Permanent equipment earned through challenges. Fit one part per slot before starting a new Elimination run.",
-    "Seasonal upgrade":"An upgrade selected between races that stays with that Elimination run only. Passive upgrades work automatically; conditional upgrades need the right race situation.",
-    "Run tactic":"An optional extra move drafted during the season. It is available for that run only, and the card still needs the right conditions to appear.",
-    "Encounter reward":"Some situations unlock an extra move after qualifying encounters across different runs. The Situations tab tracks the requirements."
+    "Garage part":"Permanent equipment earned through challenges. Fit one part per slot before starting a new season.",
+    "Season upgrade":"An upgrade selected between races that stays with that season only. Passive upgrades work automatically; conditional upgrades need the right race situation.",
+    "Season tactic":"An optional extra move drafted during the season. It is available for that season only, and the card still needs the right conditions to appear.",
+    "Encounter reward":"Some situations unlock an extra move after qualifying encounters across different seasons. The Situations tab tracks the requirements."
   }
 }
 const trafficReference={
@@ -5352,7 +5352,7 @@ const standardDecisionReference={
   "Square Off":"Turn in a little slower on clear track and spend two grip to launch down the next straight.",
   "Hold line":"Use baseline safe corner entry and restore grip. A good way to prepare for the next turn, but you give up faster entry.",
   "Late apex":"Take the safe entry and keep a little acceleration for the exit. Offered when effective grip is low.",
-  "Cover inside":"Protect the inside when defending into a corner, trading some grip in Elimination for a faster exit.",
+  "Cover inside":"Protect the inside when defending into a corner, trading some grip in Season mode for a faster exit.",
   "Late brake":"Carry extra speed into a corner while chasing. Stronger entry than Hold line, without additional exit boost.",
   "Wet line":"Carry a little extra entry speed through a damp corner when enough grip is available. Use the card's live risk estimate.",
   "Carry speed":"Trade some margin for a faster dry corner entry on clear track. Spending grip now may make the next bend harder.",
@@ -5402,7 +5402,7 @@ function garagePartPresentation(id){
 function encounterRequirement(title,target){
   const upgrade=encounterUpgrades[title]
   const alternative=encounterAlternatives[title]
-  return "Qualify for "+target+" "+title+" encounters in different Elimination runs"+
+  return "Qualify for "+target+" "+title+" encounters in different seasons"+
     (upgrade===undefined?".":"; use "+parts[upgrade][0]+(alternative?" or "+garageParts[alternative].name:"")+" for the final encounter.")
 }
 function scenarioDecisionDetail({kind,title,pull,cost}){
@@ -5447,7 +5447,7 @@ function showEntries(tab){
     for(const {title,move,hint,target} of scenarios){
       const seen=encounters[title]??0
       card(title,hint+" · "+(seen>=target?"Reward: "+move:encounterRequirement(title,target)),
-        seen>=target?"Unlocked":"Runs · "+seen+" / "+target,seen>=target?"":lockedIcon)
+        seen>=target?"Unlocked":"Seasons · "+seen+" / "+target,seen>=target?"":lockedIcon)
     }
   }else if(tab===2){
     heading("Standard decisions")
@@ -5465,7 +5465,7 @@ function showEntries(tab){
       card(move,owned?scenarioDecisionDetail(scenario):encounterRequirement(title,target),owned?title:"Locked",owned?"":lockedIcon)
     }
     heading("Seasonal decisions")
-    for(const tactic of runTactics)card(tactic.name,tactic.trigger+" · "+tactic.detail,"Run draft")
+    for(const tactic of runTactics)card(tactic.name,tactic.trigger+" · "+tactic.detail,"Season draft")
     for(const [id,[name,detail]] of parts.entries())if(partClass(id)===2)card(name,detail,isWorkshopUpgrade(id)?"Workshop special · rounds 3–10":"Install this season")
   }else if(tab===3){
     for(const [id,part] of Object.entries(garageParts)){
@@ -5548,7 +5548,7 @@ function renderStats(){
   const metrics=document.createElement("dl")
   metrics.className="stats-metrics"
   const outcomes=[
-    ["Elimination runs",summary.runs],["Race results",summary.races],
+    ["Seasons",summary.runs],["Race results",summary.races],
     ["Race wins",summary.finishes[0]],["Podiums",summary.podiums]
   ]
   for(const [label,value] of outcomes){
@@ -5558,7 +5558,7 @@ function renderStats(){
   }
   root.append(metrics)
   if(!summary.races){
-    const empty=statText("p","No results yet. Finish a Single Race or play Elimination to start your driver record.")
+    const empty=statText("p","No results yet. Finish a Single Race or play Season to start your driver record.")
     empty.className="stats-empty"
     root.append(empty)
     return
@@ -5585,8 +5585,8 @@ function renderStats(){
   positions.append(bars)
   const raceRecords=statsList("Race & run records",[
     ["Average finish · Single Race",statAvg(summary.averageSingle,"P")],
-    ["Average finish · Elimination",statAvg(summary.averageElimination,"P")],
-    ["Average round at run end",statAvg(summary.averageRound)],
+    ["Average finish · Season",statAvg(summary.averageElimination,"P")],
+    ["Average round at season end",statAvg(summary.averageRound)],
     ["Deepest round",stats.deepestRound?"R"+stats.deepestRound:"—"],
     ["Championships",statCount.format(stats.championships)],
     ["Top speed",stats.topSpeed?stats.topSpeed+" km/h":"—"]
@@ -5597,8 +5597,8 @@ function renderStats(){
     return pick?[[garageParts[pick[0]].name,statCount.format(pick[1])+"×"]]:[]
   })
   const loadout=statsList("Most raced Garage parts",favoriteParts,favoriteParts.length
-    ?"Top part per slot, counted each time it was equipped in an Elimination race."
-    :"Complete an Elimination race to see your most raced parts.")
+    ?"Top part per slot, counted each time it was equipped in a Season race."
+    :"Complete a Season race to see your most raced parts.")
   const upgrades=statsList("Favorite season upgrades",topStats(stats.upgrades,3).map(([name,n])=>[name,statCount.format(n)+"×"]),
     Object.keys(stats.upgrades).length?"Your most frequent upgrade picks.":"Choose an upgrade and finish a race to see it here.")
   const tactics=statsList("Go-to decisions",topStats(stats.tactics,3).map(([name,n])=>[name,statCount.format(n)+"×"]),
@@ -5965,7 +5965,7 @@ function decisionBadge(o,index){
   const part=id=>{if(b?.[garageParts[id].slot].id===id)sources.push(garageParts[id].name)}
   const added=o.component||o.system!==undefined||runTactics.some(t=>t.name===o.name)
   if(o.component)sources.push(o.component==="energy"?"Stored charge":garageParts[o.component].name)
-  else if(added)sources.push(o.system!==undefined?"Race upgrade":"Run tactic")
+  else if(added)sources.push(o.system!==undefined?"Season upgrade":"Season tactic")
   if(o.name==="Slipstream"){upgrade(6);part("draft-chassis");part("ram-air")}
   if(o.name==="Corner Draft"){part("draft-chassis");part("ram-air")}
   if(o.name==="Slingshot")part("ram-air")
@@ -6114,7 +6114,7 @@ const tutorialKey="apex.tutorial.v1"
 const introSteps=[
   ["You call the shots","The car drives itself. When a tactical choice appears, time freezes. Click or tap a card, or press its number or letter, to make the call and resume racing."],
   ["Read the race","The top bar shows position, time and lap. Watch the corner warning. The grip dial shows how much you have left for risky maneuvers; select it for the grip guide."],
-  ["Make the trade-off","Each card shows what it does, how much grip you gain or spend, and its risk. Use traffic, surface and grip to judge when speed is worth the risk. In a new Elimination season, the bottom two drop out after each race."]
+  ["Make the trade-off","Each card shows what it does, how much grip you gain or spend, and its risk. Use traffic, surface and grip to judge when speed is worth the risk. In a new season, the bottom two drop out after each race."]
 ]
 const situationTips={
   "straight:clear":["Clear straight","No rival is close enough to chase or defend. Use the straight to build speed, or save grip for the next corner. Pushing harder with low grip can cost traction."],
@@ -6521,7 +6521,7 @@ function renderCareerGarage(){
   }
 }
 function refreshGarage(){
-  $("labStatus").textContent=(garageStorage?"Next Elimination run: ":"This session only: ")+garageLabel(garageBuild(garageProgress),true)
+  $("labStatus").textContent=(garageStorage?"Next season: ":"This session only: ")+garageLabel(garageBuild(garageProgress),true)
   renderCareerGarage()
 }
 function runLoadout(cup){
@@ -6695,8 +6695,8 @@ function home(){
 function draftRunTactic(panel,offers,saved){
   panel.classList.remove("shop")
   panel.innerHTML=`<div class="decision-head">
-    <div><div class="decision-kicker">/// ELIMINATION · ROUND ${season.round+1}</div>
-    <h2>Choose a run tactic</h2></div>
+    <div><div class="decision-kicker">/// SEASON · ROUND ${season.round+1}</div>
+    <h2>Choose a season tactic</h2></div>
     <button id="leave">${saved?"Save & exit":"Exit · session only"}</button>
     <p id="lesson">Your pick replaces the third decision card when its conditions apply for the rest of this run.</p>
   </div>
@@ -6740,7 +6740,7 @@ function garage(){
       return `<span style="--team:${liveries[identity]}" title="Latest upgrade: ${parts[build.at(-1)][0]}">${roster[identity].name}${tier?` <small class="pace-tier">${tier}</small>`:""}</span>`
   }).join("")
   panel.innerHTML=`<div class="upgrade-head">
-      <div><div class="decision-kicker">/// ELIMINATION · ROUND ${season.round+1} / ${eliminationRules(season.calendarVersion).venues.length} <span>· SEED ${season.seed}</span></div>
+      <div><div class="decision-kicker">/// SEASON · ROUND ${season.round+1} / ${eliminationRules(season.calendarVersion).venues.length} <span>· SEED ${season.seed}</span></div>
       <h2>${venue().name} <span>${venue().note}</span></h2></div>
       <div class="upgrade-speed">Top speed <b>${topSpeed(seasonParts(season),season.careerBuild)}</b> km/h</div>
     </div>
@@ -6768,7 +6768,7 @@ function garage(){
 function startSeason(){
   if(!checkpoint)return createSeason()
   const prompt=$("replaceRun")
-  $("replaceMode").textContent="Elimination"
+  $("replaceMode").textContent="Season"
   const rounds=eliminationRules(checkpoint.calendarVersion).venues.length
   $("replaceInfo").textContent="Your current run is on round "+(checkpoint.round+1)+" of "+rounds+". Starting over will erase that run. Your collection and unlocked parts will stay."
   prompt.returnValue="cancel"
@@ -6814,12 +6814,12 @@ function eliminationResult(panel,order){
   const lost=state.out||place>cutoff
   const done=lost||round===venues.length
   const who=id=>id===0?"You":roster[state.rivals[id-1].identity].name
-  const title=lost?"Eliminated":done?place===1?"Elimination champion":"Final survived":"Through to round "+(round+1)
+  const title=lost?"Eliminated":done?place===1?"Season champion":"Final survived":"Through to round "+(round+1)
   if(!lost)season=completeRound(season,state)
   saveRun(done?null:season)
-  panel.innerHTML=`ELIMINATION · ROUND ${round} / ${venues.length} · SEED ${season.seed}
+  panel.innerHTML=`SEASON · ROUND ${round} / ${venues.length} · SEED ${season.seed}
     <h2>${title}</h2>
-    <p>${state.out?"Crash · Run over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+order.slice(cutoff).map(who).join(", ")}</p>
+    <p>${state.out?"Crash · Season over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+order.slice(cutoff).map(who).join(", ")}</p>
     <div class="field">${order.map((id,i)=>`<span class="${i>=cutoff?"warn":id===0?"medium":""}">${i+1}. ${who(id)}</span>`).join("")}</div>
     <button class="primary">${done?"Main menu":"Next upgrade ▶"}</button>`
   panel.querySelector("button").onclick=()=>done?home():garage()
