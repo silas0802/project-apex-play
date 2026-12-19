@@ -1129,8 +1129,26 @@ main.finish-camera :is(#instruments,#raceHeader,#hud,#radio,#cue,#toast,#racePul
   visibility:hidden;
 }
 
-#hud .driver-pulse{display:flex;align-items:center;justify-content:center;gap:.45em;color:#ffdd91;white-space:nowrap;font:inherit;font-size:max(10px,1.15cqw)}
-.driver-pulse svg{width:3.3em;height:1.05em}
+#ecg{position:absolute;left:82.25%;bottom:17%;width:16%;height:13%;pointer-events:none;--pulse:#6de7c2;text-transform:uppercase;box-sizing:border-box;border:3px solid #482622;background:#110e0d;box-shadow:0 0 0 2px #100c0c,inset 0 0 0 1px #86503b;border-radius:6px;display:grid;grid-template-columns:1fr auto;align-items:center;padding:.28cqw .65cqw;color:var(--pulse);font:normal 1.65cqw/1 Pit;gap:0;transform:skew(-4deg)}
+#ecg svg{width:100%;height:2.1cqw;grid-column:span 2;background:repeating-linear-gradient(90deg,#ffce9812 0 1px,transparent 1px 9%),repeating-linear-gradient(0deg,#ffce9812 0 1px,transparent 1px 25%);border-block:1px solid #ffce982e}
+#ecg small{display:inline;margin:0;padding:0;line-height:1;color:#ffebc8;font:normal 1.15cqw/1 Pit}
+#ecg b{letter-spacing:.04em;font:normal 1.25cqw/1 Pit}
+#ecg i{text-align:right;font:normal 1.25cqw/1 Pit}
+#ecg .meter{height:.42cqw;background:#513c31;grid-column:span 2;display:flex}
+#ecg .meter:before{content:'';background:var(--pulse);width:var(--left)}
+#ecg[data-hot=true]{--pulse:#ffac49}
+#ecg[data-spike=true]{--pulse:#ff7560}
+main:has(#hud[hidden]) #ecg,main.finish-camera #ecg{display:none}
+@media (aspect-ratio > 1/1){
+  main:has(#ecg:not([hidden])) #grip.dial{right:5.25%;bottom:1%;width:8.6%;scale:1}
+  main:has(#ecg:not([hidden])) #panel:has(.decision-head){translate:none;width:61%;left:19.5%;bottom:2.5%;scale:1;padding:1cqw}
+  main:has(#panel .decision-head) #chargeMeter{left:6%;bottom:4%;width:7cqw;height:11cqw;scale:1;font-size:1.55cqw}
+}
+@media (max-aspect-ratio:1/1){
+  #ecg{left:12%;bottom:2%;height:24%;width:21%;padding:.4cqw 1cqw;border-width:1px;font-size:3cqw}
+  #ecg svg{height:4cqw}
+  #ecg b,#ecg i,#ecg small{font-size:2.3cqw}
+}
 
 /* Keep the phone viewport stationary. Native overflow remains available inside panels. */
 @media (pointer:coarse), (max-width:600px){
@@ -1736,6 +1754,7 @@ dialog.apexSettings::backdrop{background:#160b09aa}
   <div class="grid-bulbs" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <div id="hud" hidden></div><div id="radio" hidden></div><div id="cue" hidden></div><div id="toast"></div><div id="racePulse" aria-hidden="true"></div><div id="raceComic" role="status" hidden></div>
+<div id="ecg" hidden></div>
 <div id="chargeMeter" role="meter" aria-label="Stored charge" aria-valuemin="0" hidden></div>
 <button id="grip" aria-haspopup="dialog" title="Open tire grip guide">Grip guide ?</button>
 <dialog id="guide" aria-labelledby="guideTitle">
@@ -7257,6 +7276,7 @@ function showDecision(){
     context==="chase"?"Chasing":"Defending"
   const title=straight?venue().straights[state.straights%4]:t.name
   const conditions=decisionConditions(straight,t)
+  $("ecg").dataset.move=pulseMoves.has(choices[2]?.name)?choices[2].name:""
   const blocked=choices[2]?.pulseBlocked
   if(blocked)conditions.push("High pulse locks "+blocked+" for "+(driverPulse(state).remaining/10).toFixed(1)+" s of driving")
   else if(choices[2]?.scenario&&pulseMoves.has(choices[2].name))conditions.push("Raises pulse for 8 s of driving")
@@ -7441,14 +7461,28 @@ function checkFinishCamera(){
   finishCamera=finishCameraPlan(state)
   if(finishCamera)document.querySelector("main").classList.add("finish-camera")
 }
-function pulseGraph(){
-  if(!state.encounters&&!state.pulseUntil)return ""
+function updatePulseMonitor(){
+  const monitor=$("ecg")
+  monitor.hidden=!["grid","race","decision"].includes(mode)||(!state.encounters&&!state.pulseUntil)
+  if(monitor.hidden)return
   const {remaining,bpm}=driverPulse(state)
-  const label=remaining>65?"Spike":remaining?"Elevated":"Calm"
-  const step=Math.round(4200/bpm),height=remaining?12:6
-  let path="M0 15"
-  for(let x=step/2;x<100;x+=step)path+=" H"+Math.round(x-5)+" l3 -"+height+" 4 "+(height*2)+" 3 -"+height
-  return '<strong class="driver-pulse"><svg aria-hidden="true" viewBox="0 0 100 30"><path fill="none" stroke="currentColor" stroke-width="2.5" d="'+path+' H100"/></svg>'+bpm+' BPM · '+label+(remaining?' '+(remaining/10).toFixed(1)+'s':'')+'</strong>'
+  const move=mode==="decision"?monitor.dataset.move:""
+  const key=remaining+":"+(move||"")
+  if(monitor.dataset.reading===key)return
+  monitor.dataset.reading=key
+  monitor.dataset.hot=remaining>0
+  monitor.dataset.spike=remaining>65
+  const level=Math.min(1,remaining/80)
+  const height=5+9*level
+  const step=6400/bpm
+  let path="M0 16"
+  for(let x=step/2;x<144-12;x+=step){
+    path+=" H"+(x-12)+" l3 -2 3 2 L"+(x-3)+" "+(16-height)+" "+(x+2)+" "+(16+height)+" "+(x+5)+" 16 l3 -2 3 2"
+  }
+  monitor.style.setProperty("--left",(1-level)*100+"%")
+  monitor.innerHTML='<div>'+bpm+' <small>BPM</small></div><b>'+(remaining>65?"Spike":remaining?"Elevated":"Calm")+'</b>'+
+    '<svg aria-hidden="true" viewBox="0 0 144 32" preserveAspectRatio="none"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="'+path+' H144"/></svg>'+
+    '<div class="meter"></div><small>'+(remaining?"Recovery":move||"Pulse")+'</small><i>'+(remaining?(remaining/10).toFixed(1)+' s':"Ready")+'</i>'
 }
 function frame(now){
   const dt=Math.min(100,now-last)
@@ -7510,6 +7544,7 @@ function frame(now){
   audio?.update(p.speed/scale,(running||thinking||mode==="crash")&&!document.hidden&&crashMs<975,
     thinking?0:spin,corner,thinking?0:p.speed-previousCars[0].speed,thinking?stillFx:fx,thinking?.36:1,running&&surface?.road<0)
   draw(state,pos,preferences.reduce?0:visual,false,preferences.reduce?0:spin,fx,preferences.reduce,roadFlow,preferences.uiScale/100,cockpit)
+  updatePulseMonitor()
   if(["grid","race","decision"].includes(mode)){
     $("loadout").hidden=!season
     if(season)$("loadout").innerHTML=venue().name+" · "+(season.round+1)+"/"+eliminationRules(season.calendarVersion).venues.length+"<br>"+state.build.filter(id=>partClass(id)===2).map(id=>{
@@ -7535,7 +7570,7 @@ function frame(now){
     const raceStatus=danger
       ? "<b class=warn>CUT ZONE · PASS "+(passesNeeded===1?"ONE CAR":"TWO CARS")+"</b>"
       : mode==="end"?"RESULT":gapLabel===null?"LEADING":gap===0?"ALONGSIDE":gapLabel+(gap>0?" AHEAD":" BEHIND")
-    $("hud").innerHTML=`<span>P${place} / ${state.cars.length} · ${raceTime(p.tick)}</span><span>${raceStatus}${pulseGraph()}</span><span>${Math.floor(100*p.position/race.finish)}% · LAP ${currentLap(p.position)}/${laps}</span>`
+    $("hud").innerHTML=`<span>P${place} / ${state.cars.length} · ${raceTime(p.tick)}</span><span>${raceStatus}</span><span>${Math.floor(100*p.position/race.finish)}% · LAP ${currentLap(p.position)}/${laps}</span>`
     radioUpdate(p)
     maybeShowMechanicTip(p,turn,pos)
     const message=mode==="crash"?"Lost control":(running||mode==="grid")&&now<feedbackUntil?feedbackText:running&&p.tick<state.until?state.message:""
