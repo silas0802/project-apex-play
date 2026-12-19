@@ -2528,7 +2528,7 @@ function driver(build         =[],track=0) {
     credited:{}              ,raceEncounters:{}              ,moves:{}                         ,
     charge:0,overRev:0,tow:false,holdSpeed:false,controlled:false,drifting:false,aggressive:false,nearbySpin:false,spinSpeed:0,spinPull:0,spinTicks:0,
     identity:-1, stance:"Balanced", lastChoice: -1, entrySpeed: 0,
-    track,pulseUntil:0,tireManagement:false,legacySpecials:false,ladder:false,pacePull:0,labTactic:null                  ,runTactic:null                  ,build:[...build], used:[]            , aeroLap:-1, protectedEntry:false,
+    track,pulseUntil:0,effortUntil:0,tireManagement:false,legacySpecials:false,ladder:false,pacePull:0,labTactic:null                  ,runTactic:null                  ,build:[...build], used:[]            , aeroLap:-1, protectedEntry:false,
     straights: 0, boost: 0, boostTicks: 0, exitPull: 0,
     next: 0, grip: build.includes(3)?4:3, entryGrip: 3, entryRisk: 0, target: 260, recovery: 0,
     message: "", until: 0, out: false
@@ -2681,9 +2681,16 @@ function encounterOptions(s      ){
 }
 // APX-135 experiment: eight seconds of driving after a major encounter.
 const pulseMoves=new Set(["Switchback","Split the Gap","Double Overtake","Shoot the Gap","Empty the Tank"])
+const spikeTicks=160
+const effortTicks=40
+const riseTicks=6
+function pulseRise(elapsed       ){return Math.min(1,Math.max(0,elapsed/riseTicks))}
 function driverPulse(s      ){
   const remaining=Math.max(0,(s.pulseUntil??0)-s.cars[0] .tick)
-  return {remaining,bpm:remaining?104+Math.ceil(remaining*.6):88}
+  const effort=Math.max(0,(s.effortUntil??0)-s.cars[0] .tick)
+  const spike=remaining?(16+48*Math.min(1,remaining/(spikeTicks-riseTicks)))*pulseRise(spikeTicks-remaining):0
+  const lift=16*Math.min(1,effort/(effortTicks-riseTicks))*pulseRise(effortTicks-effort)
+  return {remaining,bpm:Math.min(152,88+Math.round(spike+lift))}
 }
 function situationCard(s      ,list         ){
   const counts=s.encounters
@@ -3009,7 +3016,15 @@ function commitTactic(s        ,d        ,id        ,choice        ) {
   d.workshopPrevious=pick.name==="Charge Up"?"Hold line":pick.name
   if(pick.system===12)d.aeroLap=Math.floor(d.next/4)
   if(pick.system!==undefined&&!d.used.includes(pick.system))d.used=[...d.used,pick.system]
-  if(id===0&&pick.scenario&&pulseMoves.has(pick.name))d.pulseUntil=s.cars[0] .tick+81
+  if(id===0){
+    // The commit advances one tick. Only a special locks subsequent specials.
+    const startTick=s.cars[0] .tick+1
+    if(pick.scenario&&pulseMoves.has(pick.name)){
+      d.pulseUntil=startTick+spikeTicks
+    }else if(choice===2&&!pick.scenario&&("speed" in pick?pick.speed>limit(d.next):pick.boost>0&&pick.failure>0)){
+      d.effortUntil=startTick+effortTicks
+    }
+  }
   d.message=pick.name
   d.until=s.cars[id] .tick+18
   if ("speed" in pick) {
@@ -7279,7 +7294,7 @@ function showDecision(){
   $("ecg").dataset.move=pulseMoves.has(choices[2]?.name)?choices[2].name:""
   const blocked=choices[2]?.pulseBlocked
   if(blocked)conditions.push("High pulse locks "+blocked+" for "+(driverPulse(state).remaining/10).toFixed(1)+" s of driving")
-  else if(choices[2]?.scenario&&pulseMoves.has(choices[2].name))conditions.push("Raises pulse for 8 s of driving")
+  else if(choices[2]?.scenario&&pulseMoves.has(choices[2].name))conditions.push("Raises pulse for "+spikeTicks/10+" s of driving")
   if(exits.length)conditions.push("Est. exit ± vs "+choices[0].name)
   panel.innerHTML=`<div class="decision-head">
     <div><div class="decision-kicker">/// TACTICAL DECISION</div><h2>${title}</h2></div>
@@ -7463,24 +7478,25 @@ function checkFinishCamera(){
 }
 function updatePulseMonitor(){
   const monitor=$("ecg")
-  monitor.hidden=!["grid","race","decision"].includes(mode)||(!state.encounters&&!state.pulseUntil)
+  monitor.hidden=!["grid","race","decision"].includes(mode)||(!state.encounters&&!state.pulseUntil&&!state.effortUntil)
   if(monitor.hidden)return
   const {remaining,bpm}=driverPulse(state)
   const move=mode==="decision"?monitor.dataset.move:""
-  const key=remaining+":"+(move||"")
+  const key=bpm+":"+remaining+":"+(move||"")
   if(monitor.dataset.reading===key)return
   monitor.dataset.reading=key
-  monitor.dataset.hot=remaining>0
-  monitor.dataset.spike=remaining>65
-  const level=Math.min(1,remaining/80)
-  const height=5+9*level
+  monitor.dataset.hot=bpm>88
+  const spiking=remaining>0&&bpm>=144
+  monitor.dataset.spike=spiking
+  const level=remaining/spikeTicks
+  const height=5+9*(bpm-88)/64
   const step=6400/bpm
   let path="M0 16"
   for(let x=step/2;x<144-12;x+=step){
     path+=" H"+(x-12)+" l3 -2 3 2 L"+(x-3)+" "+(16-height)+" "+(x+2)+" "+(16+height)+" "+(x+5)+" 16 l3 -2 3 2"
   }
   monitor.style.setProperty("--left",(1-level)*100+"%")
-  monitor.innerHTML='<div>'+bpm+' <small>BPM</small></div><b>'+(remaining>65?"Spike":remaining?"Elevated":"Calm")+'</b>'+
+  monitor.innerHTML='<div>'+bpm+' <small>BPM</small></div><b>'+(spiking?"Spike":bpm>88?"Elevated":"Calm")+'</b>'+
     '<svg aria-hidden="true" viewBox="0 0 144 32" preserveAspectRatio="none"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="'+path+' H144"/></svg>'+
     '<div class="meter"></div><small>'+(remaining?"Recovery":move||"Pulse")+'</small><i>'+(remaining?(remaining/10).toFixed(1)+' s':"Ready")+'</i>'
 }
