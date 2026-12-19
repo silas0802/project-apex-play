@@ -1478,6 +1478,21 @@ main:has(#intro[hidden]):has(#panel[hidden]) #portraitRaceDeck{color:var(--deck-
 #panel[data-result]:not(.shop) .field .warn{background:#922d21}
 #panel[data-result]:not(.shop) .field .medium{background:#166358}
 
+#panel .race-summary{color:var(--deck-teal);font:1.55em/1.1 Pit,sans-serif;text-transform:uppercase}
+#panel .race-debrief{display:grid;grid-template-columns:1fr 1.15fr;gap:.55em 1em;align-items:start}
+#panel .race-debrief h3{grid-column:1/-1;margin:0}
+#panel .pass-highlight{background:#463024;border-left:3px solid var(--deck-gold);padding:.52em;color:var(--deck-gold);margin:0 0 .45em}
+#panel .race-order{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
+#panel .race-order caption{text-align:left;color:var(--deck-gold);font:1.4em Pit,sans-serif;text-transform:uppercase}
+#panel .race-order :is(td,th){border-bottom:1px solid var(--deck-rule);padding:.38em .22em;overflow-wrap:anywhere}
+#panel .race-order :is(td,th):last-child{text-align:right;white-space:nowrap}
+#panel .race-order th{color:#f9c391}
+#panel .race-order [data-out] td:nth-child(3){color:#ff9979}
+#panel .race-order .player-result{background:#ffdfaa;color:#291715;font-weight:900}
+#panel .race-order .player-result[data-out] td:nth-child(3){color:#941d0d}
+@media(max-width:850px),(orientation:portrait){
+  #panel .race-debrief{grid-template-columns:minmax(0,1fr)}
+}
 /* Garage rewards appear after the finish camera clears. */
 main #unlockReveal{
   width:min(92vw,460px);max-height:92dvh;box-sizing:border-box;padding:0;
@@ -5209,9 +5224,26 @@ $("syncLog").onclick=async()=>{
   }catch(e){if(e.name!=="AbortError")folderError()}
 }
 
-function renderRaceDebrief(panel,log){
+function renderRaceDebrief(panel,log,cut=0){
+  if(!log)return
   const moments=raceDebrief(log)
-  if(!moments.length)return
+  const passes=log.passes??[]
+  const total=passes.reduce((sum,p)=>sum+p.count,0)
+  // finishLog has already completed any lagging drivers on a separate branch.
+  // A retirement stops that simulation, so report the live field at that tick.
+  const retired=log.status==="retired"
+  const order=log.drivers.map((d,id)=>({id,...d})).sort((a,b)=>{
+    if(retired&&(!a.id||!b.id))return !a.id?1:-1
+    if(a.finishTick===null&&b.finishTick===null)return state.cars[b.id].position-state.cars[a.id].position
+    return (a.finishTick??Infinity)-(b.finishTick??Infinity)
+  })
+  const grid=log.startingPositions.filter(pos=>pos>log.startingPositions[0]).length+1
+  const place=order.findIndex(row=>row.id===0)+1
+  const net=grid-place
+  const summary=document.createElement("div")
+  summary.className="race-summary"
+  summary.textContent=total+" "+(total===1?"overtake":"overtakes")+" · "+(retired?"DNF":(net>0?"+":"")+net+" net "+(Math.abs(net)===1?"place":"places"))
+  panel.querySelector("h2").after(summary)
   const section=document.createElement("section")
   section.className="race-debrief"
   section.setAttribute("aria-labelledby","debriefTitle")
@@ -5219,8 +5251,17 @@ function renderRaceDebrief(panel,log){
   heading.id="debriefTitle"
   heading.textContent="Post-race debrief"
   section.append(heading)
+  const highlights=document.createElement("div")
+  highlights.className="race-highlights"
+  const best=passes.slice().sort((a,b)=>b.count-a.count||b.tick-a.tick).slice(0,2)
+  for(const p of best){
+    const pass=document.createElement("p")
+    pass.className="pass-highlight"
+    pass.textContent="Lap "+p.lap+" · "+p.section+" · "+(p.count===1?"Overtake":p.count+"× overtake")+" · "+raceTime(p.tick)
+    highlights.append(pass)
+  }
   const list=document.createElement("ol")
-  for(const {title,outcome,evidence,part,alternative} of moments){
+  for(const {title,outcome,evidence,part,alternative} of moments.slice(0,3-best.length)){
     const row=document.createElement("li"),event=document.createElement("strong")
     event.textContent=title
     row.append(event)
@@ -5233,7 +5274,27 @@ function renderRaceDebrief(panel,log){
     }
     list.append(row)
   }
-  section.append(list)
+  highlights.append(list)
+  const table=document.createElement("table")
+  table.className="race-order"
+  table.createCaption().textContent=retired?"Standings at retirement":"Race results"
+  const head=table.createTHead().insertRow()
+  for(const label of ["Pos","Driver","Result","Time"]){
+    const th=document.createElement("th")
+    th.scope="col"
+    th.textContent=label
+    head.append(th)
+  }
+  const body=table.createTBody()
+  for(const [i,d] of order.entries()){
+    const row=body.insertRow()
+    const dnf=retired&&d.id===0
+    const status=dnf?"DNF":d.finishTick===null?"Racing":!retired&&i>=order.length-cut?"Cut":"Finished"
+    if(!d.id)row.className="player-result"
+    if(status==="Cut"||dnf)row.dataset.out="true"
+    for(const text of [dnf?"—":i+1,d.name,status,d.finishTick===null?"—":raceTime(d.finishTick)])row.insertCell().textContent=text
+  }
+  section.append(highlights,table)
   panel.append(section)
 }
 
@@ -6947,7 +7008,6 @@ function eliminationResult(panel,order){
   panel.innerHTML=`SEASON · ROUND ${round} / ${venues.length} · SEED ${season.seed}
     <h2>${title}</h2>
     <p>${state.out?"Crash · Season over":"P"+place+" of "+order.length+" · "+raceTime(state.cars[0].tick)+" · Out: "+order.slice(cutoff).map(who).join(", ")}</p>
-    <div class="field">${order.map((id,i)=>`<span class="${i>=cutoff?"warn":id===0?"medium":""}">${i+1}. ${who(id)}</span>`).join("")}</div>
     <button class="primary">${done?"Main menu":"Next upgrade ▶"}</button>`
   panel.querySelector("button").onclick=()=>done?home():garage()
   panel.hidden=false
@@ -7092,7 +7152,16 @@ function tick(){
   const p=state.cars[0], panel=$("panel")
   // Count a pass that confirms on the same tick as a tactical prompt.
   const playerPass=mode==="race"&&!state.out?playerPasses.observe(state.cars):undefined
-  if(playerPass)queueRaceOvertakes(playerPass)
+  if(playerPass){
+    if(currentLog){
+      const passes=currentLog.passes??=[]
+      const decision=currentLog.drivers[0].decisions.findLast(d=>d.source==="player")
+      const event={tick:p.tick,lap:currentLap(p.position),section:decision?.section??venue().name,count:playerPass.at(-1)}
+      if(playerPass[0]===1||!passes.length)passes.push(event)
+      else passes.at(-1).count=event.count
+    }
+    queueRaceOvertakes(playerPass)
+  }
   if(state.out&&mode==="race"){
     clearRaceComic()
     mode="crash"
@@ -7132,7 +7201,7 @@ function tick(){
       panel.querySelector("h2").insertAdjacentHTML("afterend",`<p class="earned">Unlocked · ${situations.join(" / ")}</p>`)
       if(!pendingUnlocks.length)audio?.feedback("award",cue==="win"?.70:.47)
     }
-    renderRaceDebrief(panel,currentLog)
+    renderRaceDebrief(panel,currentLog,rules?.cut??0)
     playUiStreak(cue)
     if(!finishCamera)revealParts()
   }else if(p.phase==="decision"){
