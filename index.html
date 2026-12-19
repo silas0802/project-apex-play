@@ -2776,6 +2776,10 @@ function options(s      ,id=0)         {
     // Keep an eligible drafted tactic in its chosen slot; situational cards
     // replace only the original risky choice. Old calendars retain their menu.
     if(s.legacySpecials||list[2]===normalRisky)situationCard(s,list)
+    if(list[2]?.name==="Long Pull"){
+      const discharge=list.findIndex(card=>card.name==="Discharge")
+      if(discharge!==-1)list[2]=list.splice(discharge,1)[0]
+    }
   }
   if(id===0&&!straight&&list[1]?.name==="Cover inside"&&s.careerBuild?.suspension?.id==="rival-suspension"){
     list[1].detail+=" · Suspension bonus on clean entry"
