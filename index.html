@@ -1574,7 +1574,7 @@ body[data-apex-motion=full] #unlockReveal[open] .unlock-art:after{animation:part
 <dialog id="playerStats" class="rp rp-dialog" aria-labelledby="statsTitle">
 <header class="rp-header"><span class="rp-kicker">Race Program / Driver record</span><h2 id="statsTitle">Stats</h2><span class="race-check" aria-hidden="true"></span></header>
 <div id="statsBody"></div>
-<footer class="stats-footer"><form method="dialog"><button autofocus><kbd>Esc</kbd> Back</button></form><small id="statsNote">Stats are saved in this browser.</small></footer>
+<footer class="stats-footer"><form method="dialog"><button autofocus><kbd>Esc</kbd> Back</button></form><small id="statsNote">Stats are saved on this device.</small></footer>
 </dialog>
 <dialog id="collection" class="rp rp-dialog" aria-labelledby="bookTitle">
 <header class="rp-header"><span class="rp-kicker">Project <strong>Apex</strong></span><h2 id="bookTitle">Collection</h2><span class="race-check"></span></header>
@@ -4983,7 +4983,7 @@ try{
   attempts=Object.keys(localStorage).filter(k=>k.startsWith(logPrefix)).sort().reverse()
     .map(k=>JSON.parse(localStorage.getItem(k))).filter(a=>a?.version===1&&a.drivers?.length>=2&&a.drivers.length<=12)
   for(const a of attempts)if(a.status==="running")a.status="interrupted"
-}catch{logWarning="Browser storage unavailable. Export before closing."}
+}catch{logWarning="Race logs could not be saved. Export before closing."}
 
 const logSizes=new WeakMap()
 function savedSize(a){
@@ -5043,7 +5043,7 @@ function showReport(){
   $("report").textContent=item?reportText(item):"Start a race to record your first decisions."
   $("exportLog").disabled=!attempts.length
   $("attempt").hidden=!attempts.length
-  $("logStatus").textContent=logWarning||(folder?"Folder linked for this session. Completed attempts will be saved there.":"Up to 30 attempts stored in this browser. Export includes all attempts and rival tactics. Nothing is uploaded.")
+  $("logStatus").textContent=logWarning||(folder?"Folder linked for this session. Completed attempts will be saved there.":"Your last 30 races stay on this device. Export to keep results and rival tactics.")
 }
 function openLogs(){
   $("attempt").replaceChildren(...attempts.map((a,i)=>new Option(
@@ -5133,7 +5133,7 @@ function applyPreferences(){
   }
   $("soundEnabled").checked=preferences.sound
   $("reducedMotion").checked=preferences.reduce
-  $("optionsStatus").textContent=preferencesPersisted?"":"Settings apply for this browser session only."
+  $("optionsStatus").textContent=preferencesPersisted?"":"Settings will reset when you leave."
 }
 
 function setPreferences(patch){
@@ -5544,7 +5544,7 @@ function renderStats(){
   syncRaceStats([...attempts].reverse())
   const stats=localRaceStats, summary=raceStatsSummary(stats), root=$("statsBody")
   root.replaceChildren()
-  $("statsNote").textContent=statsWarning?"Browser storage is unavailable. New stats may not survive a reload.":"Older stats use the race logs still saved on this browser."
+  $("statsNote").textContent=statsWarning?"Unable to save stats. New results may be lost when you leave.":"Stats are saved locally. Clearing game data will erase them."
   const metrics=document.createElement("dl")
   metrics.className="stats-metrics"
   const outcomes=[
@@ -5600,9 +5600,9 @@ function renderStats(){
     ?"Top part per slot, counted each time it was equipped in an Elimination race."
     :"Complete an Elimination race to see your most raced parts.")
   const upgrades=statsList("Favorite season upgrades",topStats(stats.upgrades,3).map(([name,n])=>[name,statCount.format(n)+"×"]),
-    Object.keys(stats.upgrades).length?"Counted when selected, not again in later rounds.":"Pick a season upgrade and complete the race to start tracking.")
+    Object.keys(stats.upgrades).length?"Your most frequent upgrade picks.":"Choose an upgrade and finish a race to see it here.")
   const tactics=statsList("Go-to decisions",topStats(stats.tactics,3).map(([name,n])=>[name,statCount.format(n)+"×"]),
-    "Only your manual choices count.")
+    "Your most frequent calls on track.")
   const venues=statsList("Most raced circuits",topStats(stats.circuits,3).map(([name,n])=>[name,statCount.format(n)+"×"]))
   profile.append(positions,raceRecords,loadout,upgrades,tactics,venues)
   root.append(profile)
@@ -6291,7 +6291,7 @@ $("optionsLogs").onclick=()=>{optionsDialog.close();openLogs()}
 $("optionsGuide").onclick=()=>{optionsDialog.close();$("grip").click()}
 function desktopQuit(){
   if(location.protocol==="apex:")return window.close()
-  $("programNotice").textContent="Close this browser tab to quit."
+  $("programNotice").textContent="Close this tab to quit."
   $("programNotice").hidden=false
 }
 $("programQuit").onclick=desktopQuit
@@ -6593,7 +6593,7 @@ function leaveRace(quit){
       track:$("track").value,seed:$("seed").value
     }))
   }catch{
-    $("pauseStatus").textContent="Could not save. Check browser storage and try again. Your race is still paused."
+    $("pauseStatus").textContent="Could not save. Check available storage and try again. Your race is still paused."
     return
   }
   saveAttempt()
