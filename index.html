@@ -1311,18 +1311,43 @@ body :is(#intro.rp .program-nav,main dialog,#panel) button:enabled:active{
     animation:apex-ui-win .47s ease-out both
   }
   @media (hover:hover) and (pointer:fine){
-    body[data-apex-motion=full] #intro .program-nav :is(.menu-icon,#eliminate span:last-child){
-      transition:translate .18s ease-out
+    body[data-apex-motion=full] #intro #eliminate:is(:hover,:focus-visible) i{
+      animation:menu-launch .38s ease-out
     }
-    body[data-apex-motion=full] #intro .program-nav button:enabled:not(#optionsButton):is(:hover,:focus-visible) .menu-icon{translate:2px 0}
+    body[data-apex-motion=full] #intro #eliminate:is(:hover,:focus-visible) i+i{animation-delay:70ms}
+    body[data-apex-motion=full] #intro #programResume:enabled:is(:hover,:focus-visible) path{
+      animation:menu-play .36s ease-out
+    }
+    body[data-apex-motion=full] #intro #go .menu-icon{overflow:visible}
+    body[data-apex-motion=full] #intro #go:is(:hover,:focus-visible) path{
+      transform-origin:4px 29px;animation:menu-flag .48s ease-in-out
+    }
+    body[data-apex-motion=full] #intro #tacticsButton:is(:hover,:focus-visible) path:last-child{
+      animation:menu-door .32s ease-out forwards
+    }
+    body[data-apex-motion=full] #intro #statsButton:is(:hover,:focus-visible) path{
+      transform-origin:16px 29px;animation:menu-bars .36s ease-out
+    }
+    body[data-apex-motion=full] #intro #statsButton:is(:hover,:focus-visible) path:nth-child(2){animation-delay:55ms}
+    body[data-apex-motion=full] #intro #statsButton:is(:hover,:focus-visible) path:nth-child(3){animation-delay:110ms}
+    body[data-apex-motion=full] #intro #programQuit:is(:hover,:focus-visible) kbd{animation:menu-key .28s ease-out}
     /* The outer SVG cancels the button skew. Rotate only the artwork inside it. */
     body[data-apex-motion=full] #intro #optionsButton .menu-icon g{
       transform-origin:center;transform-box:view-box;transition:rotate .25s ease-out
     }
     body[data-apex-motion=full] #intro #optionsButton:is(:hover,:focus-visible) .menu-icon g{rotate:45deg}
-    body[data-apex-motion=full] #intro #eliminate:is(:hover,:focus-visible) span:last-child{translate:4px 0}
   }
 }
+#intro #eliminate i{display:inline-block;font:inherit}
+@keyframes menu-launch{45%{translate:.16em 0;color:#fff4cd}}
+@keyframes menu-play{25%{translate:-2px 0}60%{translate:3px 0}}
+@keyframes menu-flag{32%{rotate:-16deg}68%{rotate:-4deg}84%{rotate:-8deg}}
+@keyframes menu-door{
+  from{translate:0 0;clip-path:inset(15px 0 0)}
+  to{translate:0 -10px;clip-path:inset(25px 0 0)}
+}
+@keyframes menu-bars{24%{transform:scaleY(.25)}80%{transform:scaleY(1.08)}}
+@keyframes menu-key{45%{translate:0 .1em;scale:.94}}
 @keyframes apex-ui-wipe{
   from{mask-position:125% 0;background-position:125% 0,0 0}
   to{mask-position:-25% 0;background-position:-25% 0,144px 0;opacity:0}
@@ -1777,11 +1802,11 @@ dialog.apexSettings::backdrop{background:#160b09aa}
     <p class="rp-kicker">Race Program / 01</p>
     <h1 class="program-brand" id="programTitle">Project <strong>Apex</strong></h1>
     <nav class="program-nav" aria-label="Main menu">
-      <button class="primary" id="eliminate" aria-haspopup="dialog"><span class="mode-title">Play Season</span><span aria-hidden="true">››</span></button>
+      <button class="primary" id="eliminate" aria-haspopup="dialog"><span class="mode-title">Play Season</span><span aria-hidden="true"><i>›</i><i>›</i></span></button>
       <button id="programResume" type="button" disabled><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path fill="#fae4c4" d="M12 9v14l12-7z"/></svg><span class="mode-title">Resume</span></button>
       <button id="go" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 30 10 3h22l-5 17H8l-3 10zm10-25-1 6h6l1-6zm11 0-1 6h6l1-6zM9 17h6l2-6h-6zm11 0h6l2-6h-6z" fill-rule="evenodd"/></svg><span class="mode-title">Single race</span></button>
-      <button id="tacticsButton" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 10 16 3 32 10v18h-5V12H5v16H0ZM8 15h16v3H8zm0 5h16v3H8zm0 5h16v3H8z"/></svg><span class="mode-title">Collection</span></button>
-      <button id="statsButton" type="button" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19h6v10H3zM13 11h6v18h-6zM23 3h6v26h-6z"/></svg><span class="mode-title">Stats</span></button>
+      <button id="tacticsButton" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M0 10 16 3 32 10v18h-5V12H5v16H0Z"/><path d="M8 15h16v3H8zm0 5h16v3H8zm0 5h16v3H8z"/></svg><span class="mode-title">Collection</span></button>
+      <button id="statsButton" type="button" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19h6v10H3z"/><path d="M13 11h6v18h-6z"/><path d="M23 3h6v26h-6z"/></svg><span class="mode-title">Stats</span></button>
       <button id="optionsButton" aria-haspopup="dialog"><svg class="menu-icon" viewBox="0 0 32 32" aria-hidden="true"><g><circle cx="16" cy="16" r="10" stroke="currentColor" fill="none" stroke-width="7"/><path transform="rotate(0 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(45 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(90 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(135 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(180 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(225 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(270 16 16)" d="M13 0h6v5h-6z"/><path transform="rotate(315 16 16)" d="M13 0h6v5h-6z"/></g></svg><span class="mode-title">Options</span></button>
     </nav>
   </div>
